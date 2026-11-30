@@ -14,13 +14,14 @@
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 2500,
+      "launchShowDuration": 1200,
       "launchAutoHide": true,
-      "backgroundColor": "#0e6b58",
+      "backgroundColor": "#06221A",
       "showSpinner": false,
       "androidScaleType": "CENTER_CROP",
       "splashFullScreen": true,
-      "splashImmersive": true
+      "splashImmersive": true,
+      "launchFadeOutDuration": 300
     },
     "PushNotifications": {
       "presentationOptions": [
@@ -44,7 +45,7 @@
   },
   "ios": {
     "contentInset": "always",
-    "backgroundColor": "#0e6b58",
+    "backgroundColor": "#06221A",
     "limitsNavigationsToAppBoundDomains": false
   }
 }

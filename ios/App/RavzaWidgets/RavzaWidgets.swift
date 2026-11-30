@@ -208,8 +208,8 @@ struct Ozet {
 /// Uygulamanın ortak anahtar zincirine bıraktığı widget jetonu (RavzaWidgetJeton.swift ile aynı grup).
 enum RzJeton {
     static let grup = "ZU23KJAUGH.com.ibrahimaktas.ravza.paylasim"
-    static func oku() -> String? {
-        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: "ravza.widget.jeton",
+    static func oku(_ hesap: String = "ravza.widget.jeton") -> String? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: hesap,
                                 kSecAttrAccessGroup as String: grup, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
         var out: AnyObject?
         guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
@@ -304,6 +304,15 @@ enum Veri {
             o.yuzukBugun = (y["bugun"] as? NSNumber)?.intValue ?? 0
             o.yuzukPil = (y["pil"] as? NSNumber)?.intValue ?? -1
             if let t = y["son_paket"] as? String { o.yuzukSon = tarihCoz(t) }
+        }
+        // 30 Kas 1.0.11: uygulamanın yerel yazdığı yüzük sayısı (internetsiz, anlık). Aynı gün ise sunucu/yerel büyüğü.
+        if let ham = RzJeton.oku("ravza.widget.yuzuk"), let d = ham.data(using: .utf8),
+           let y = try? JSONSerialization.jsonObject(with: d) as? [String: Any], (y["gun"] as? String) == gunAnahtar() {
+            let yerel = (y["bugun"] as? NSNumber)?.intValue ?? 0
+            if yerel >= o.yuzukBugun { o.yuzukBugun = yerel; if let t = y["t"] as? Double { o.yuzukSon = Date(timeIntervalSince1970: t) } }
+            o.yuzukVar = true
+            if o.yuzukAd.isEmpty, let a = y["ad"] as? String { o.yuzukAd = a }
+            if let p = (y["pil"] as? NSNumber)?.intValue, p >= 0 { o.yuzukPil = p }
         }
         // Bu cihazdan bugün işaretlenenler (sunucu henüz dönmediyse de görünsün)
         let yerel = UserDefaults.standard.stringArray(forKey: "kildim_" + gunAnahtar()) ?? []

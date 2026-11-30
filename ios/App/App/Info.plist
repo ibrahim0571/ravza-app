@@ -85,6 +85,7 @@
 	<array>
 		<string>remote-notification</string>
 		<string>fetch</string>
+		<string>bluetooth-central</string>
 	</array>
 
 	<key>ITSAppUsesNonExemptEncryption</key>

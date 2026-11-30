@@ -10,7 +10,8 @@ import UserNotifications
 enum RzAnahtar {
     static let grup = "ZU23KJAUGH.com.ibrahimaktas.ravza.paylasim"
     static let hesap = "ravza.widget.jeton"
-    static func yaz(_ deger: String?) {
+    static func yaz(_ deger: String?) { yazHesap(hesap, deger) }
+    static func yazHesap(_ hesap: String, _ deger: String?) {
         let temel: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: hesap, kSecAttrAccessGroup as String: grup]
         SecItemDelete(temel as CFDictionary)
         guard let d = deger, !d.isEmpty else { return }
@@ -31,6 +32,7 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "yenile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ayarlar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "rozet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "yuzukYaz", returnType: CAPPluginReturnPromise),
     ]
     @objc func ayarla(_ call: CAPPluginCall) {
         RzAnahtar.yaz(call.getString("jeton"))
@@ -42,6 +44,18 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve(["ok": true])
     }
+    /// 30 Kas 1.0.11 (İbrahim: "iOS'ta yüzük widget takılı kalıyor, anlık saymıyor"): uygulama yüzük sayısını widget'a
+    /// İNTERNETSİZ doğrudan yazar (ortak anahtar zinciri, jetonla aynı grup). Widget sunucu cevabını beklemeden bu değeri
+    /// gösterir; aynı gün için sunucu/yerel büyüğü alınır. En fazla 3 sn'de bir yeniden çizdirir (iOS bütçesi).
+    @objc func yuzukYaz(_ call: CAPPluginCall) {
+        let veri: [String: Any] = ["bugun": call.getInt("bugun") ?? 0, "gun": call.getString("gun") ?? "",
+                                   "ad": call.getString("ad") ?? "", "pil": call.getInt("pil") ?? -1, "t": Date().timeIntervalSince1970]
+        if let d = try? JSONSerialization.data(withJSONObject: veri) { RzAnahtar.yazHesap("ravza.widget.yuzuk", String(data: d, encoding: .utf8)) }
+        let simdi = Date().timeIntervalSince1970
+        if simdi - RavzaWidgetJeton.sonCizim > 3 { RavzaWidgetJeton.sonCizim = simdi; WidgetCenter.shared.reloadTimelines(ofKind: "RavzaYuzuk") }
+        call.resolve(["ok": true])
+    }
+    static var sonCizim: Double = 0
     @objc func yenile(_ call: CAPPluginCall) {
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve(["ok": true])
