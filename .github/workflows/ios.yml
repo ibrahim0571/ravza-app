@@ -65,6 +65,7 @@ jobs:
           gem list xcodeproj | grep -q xcodeproj || sudo gem install xcodeproj --no-document
           ruby RavzaWidgets/widget_ekle.rb
           ruby App/ses_ekle.rb
+          ruby RavzaWidgets/aktivite_ekle.rb
 
       - name: CocoaPods
         working-directory: ios/App

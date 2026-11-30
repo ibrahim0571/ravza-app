@@ -6,6 +6,9 @@ import Capacitor
 import Security
 import WidgetKit
 import UserNotifications
+#if canImport(ActivityKit)
+import ActivityKit
+#endif
 
 enum RzAnahtar {
     static let grup = "ZU23KJAUGH.com.ibrahimaktas.ravza.paylasim"
@@ -33,6 +36,8 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "ayarlar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "rozet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "yuzukYaz", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "aktiviteGuncelle", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "aktiviteBitir", returnType: CAPPluginReturnPromise),
     ]
     @objc func ayarla(_ call: CAPPluginCall) {
         RzAnahtar.yaz(call.getString("jeton"))
@@ -56,6 +61,41 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["ok": true])
     }
     static var sonCizim: Double = 0
+
+    /// 1.0.12 Live Activity: yoksa başlatır, varsa ANINDA günceller (kilit ekranı + Dynamic Island). Kullanıcı Canlı Etkinlik'i
+    /// kapattıysa sessizce geçer. Bütçe: yerel update sınırsızdır (push değil); yine de aynı değeri tekrar yazmaz.
+    @objc func aktiviteGuncelle(_ call: CAPPluginCall) {
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) {
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.resolve(["ok": false, "neden": "kapali"]); return }
+            let st = RavzaYuzukAttributes.ContentState(bugun: call.getInt("bugun") ?? 0, hedef: max(1, call.getInt("hedef") ?? 2000),
+                                                       kampanya: call.getString("kampanya") ?? "", bagli: call.getBool("bagli") ?? true, pil: call.getInt("pil") ?? -1)
+            Task {
+                if let a = Activity<RavzaYuzukAttributes>.activities.first {
+                    if a.content.state != st { await a.update(ActivityContent(state: st, staleDate: Date().addingTimeInterval(3600))) }
+                } else {
+                    _ = try? Activity.request(attributes: RavzaYuzukAttributes(cihazAd: call.getString("ad") ?? "Zikr Ring"),
+                                              content: ActivityContent(state: st, staleDate: Date().addingTimeInterval(3600)), pushType: nil)
+                }
+                call.resolve(["ok": true])
+            }
+            return
+        }
+        #endif
+        call.resolve(["ok": false, "neden": "ios_eski"])
+    }
+    @objc func aktiviteBitir(_ call: CAPPluginCall) {
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) {
+            Task {
+                for a in Activity<RavzaYuzukAttributes>.activities { await a.end(nil, dismissalPolicy: .after(Date().addingTimeInterval(900))) }
+                call.resolve(["ok": true])
+            }
+            return
+        }
+        #endif
+        call.resolve(["ok": false])
+    }
     @objc func yenile(_ call: CAPPluginCall) {
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve(["ok": true])

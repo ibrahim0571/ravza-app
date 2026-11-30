@@ -3,6 +3,7 @@
 // Kişisel widget'lar (namaz takibi, hatim, ezkâr) App Group ile oturum paylaşımı gelince 2. aşamada.
 // Tasarım: Android ile aynı marka (zümrüt #17463A/#0F3029/#0A1F1A, altın #E0C06A/#f3cf7a, krem #f4ecdc).
 import WidgetKit
+import ActivityKit
 import SwiftUI
 import Security
 import AppIntents
@@ -1145,6 +1146,66 @@ struct Zikirmatik: Widget {
     }
 }
 
+// ═══ 1.0.12 AKILLI YÜZÜK CANLI ETKİNLİĞİ (Live Activity): kilit ekranı + Dynamic Island ═══
+// Uygulama her sayımda günceller (RavzaWidgetJeton.aktiviteGuncelle); widget bütçesine takılmaz.
+@available(iOSApplicationExtension 16.2, *)
+struct YuzukCanli: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: RavzaYuzukAttributes.self) { ctx in
+            let s = ctx.state
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle().stroke(Color.rzKrem.opacity(0.15), lineWidth: 7)
+                    Circle().trim(from: 0, to: min(1, max(0.001, Double(s.bugun) / Double(max(1, s.hedef)))))
+                        .stroke(rzAltinGrad, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
+                    Image(systemName: "circle.circle").font(.system(size: 16, weight: .semibold)).foregroundColor(.rzAltin)
+                }.frame(width: 54, height: 54)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("y_bugun")).font(.system(size: 12, weight: .semibold)).foregroundColor(.rzKrem.opacity(0.8))
+                    Text(sayi(s.bugun)).font(.system(size: 30, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
+                        .contentTransition(.numericText())
+                    if !s.kampanya.isEmpty { Text(s.kampanya).font(.system(size: 11)).foregroundColor(.rzKrem.opacity(0.75)).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(ctx.attributes.cihazAd).font(.system(size: 11, weight: .semibold)).foregroundColor(.rzKrem.opacity(0.85)).lineLimit(1)
+                    HStack(spacing: 4) {
+                        Circle().fill(s.bagli ? Color.green : Color.orange).frame(width: 7, height: 7)
+                        if s.pil >= 0 { Text("%\(s.pil)").font(.system(size: 11).monospacedDigit()).foregroundColor(.rzKrem.opacity(0.8)) }
+                    }
+                }
+            }
+            .padding(16)
+            .activityBackgroundTint(Color.rzZ2)
+            .activitySystemActionForegroundColor(.rzAltin)
+            .widgetURL(URL(string: SITE + "/cihaz-merkezi"))
+        } dynamicIsland: { ctx in
+            let s = ctx.state
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label(L("yuzuk"), systemImage: "circle.circle").font(.system(size: 13, weight: .semibold)).foregroundColor(.rzAltin)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text(sayi(s.bugun)).font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
+                        .contentTransition(.numericText())
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    ProgressView(value: min(1, Double(s.bugun) / Double(max(1, s.hedef)))).tint(.rzAltin)
+                    if !s.kampanya.isEmpty { Text(s.kampanya).font(.system(size: 11)).foregroundColor(.rzKrem.opacity(0.8)).lineLimit(1) }
+                }
+            } compactLeading: {
+                Image(systemName: "circle.circle").foregroundColor(.rzAltin)
+            } compactTrailing: {
+                Text(kisaSayi(s.bugun)).font(.system(size: 14, weight: .bold).monospacedDigit()).foregroundColor(.rzAltin)
+                    .contentTransition(.numericText())
+            } minimal: {
+                Text(kisaSayi(s.bugun)).font(.system(size: 12, weight: .bold).monospacedDigit()).foregroundColor(.rzAltin)
+            }
+            .widgetURL(URL(string: SITE + "/cihaz-merkezi"))
+        }
+    }
+}
+
 @main
 struct RavzaWidgetPaketi: WidgetBundle {
     var body: some Widget {
@@ -1161,5 +1222,6 @@ struct RavzaWidgetPaketi: WidgetBundle {
         Oruc()
         Hatim()
         Yuzuk()
+        if #available(iOSApplicationExtension 16.2, *) { YuzukCanli() }
     }
 }
