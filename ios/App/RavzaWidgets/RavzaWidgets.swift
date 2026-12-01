@@ -667,7 +667,7 @@ func gunSayYaz(_ hedef: Date, _ simdi: Date) -> (Int, String) {
     let s = max(0, Int(hedef.timeIntervalSince(simdi))); let g = s / 86400; let sa = (s % 86400) / 3600; let dk = (s % 3600) / 60
     return (g, String(format: "%02d:%02d", sa, dk))
 }
-func tarihKisa(_ d: Date) -> String { let f = DateFormatter(); f.locale = Locale(identifier: DIL == "ku" ? "tr" : DIL); f.timeZone = TimeZone(identifier: "Europe/Istanbul"); f.setLocalizedDateFormatFromTemplate("dMMMEEE"); return f.string(from: d) }
+func diniTarihKisa(_ d: Date) -> String { let f = DateFormatter(); f.locale = Locale(identifier: DIL == "ku" ? "tr" : DIL); f.timeZone = TimeZone(identifier: "Europe/Istanbul"); f.setLocalizedDateFormatFromTemplate("dMMMEEE"); return f.string(from: d) }
 struct DiniGunView: View {
     @Environment(\.widgetFamily) var aile
     let e: RzEntry
@@ -690,7 +690,7 @@ struct DiniGunView: View {
                         Spacer(minLength: 0)
                     }
                 }
-                Text(tarihKisa(ilk.gun) + (ilk.gece ? " · " + L("aksam_baslar") : "")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.65)).lineLimit(1)
+                Text(diniTarihKisa(ilk.gun) + (ilk.gece ? " · " + L("aksam_baslar") : "")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.65)).lineLimit(1)
                 if aile != .systemSmall {
                     Spacer(minLength: 2)
                     HStack(spacing: 4) {
