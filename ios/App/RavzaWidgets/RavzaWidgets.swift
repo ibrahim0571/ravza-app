@@ -450,12 +450,28 @@ struct VakitPanelView: View {
             // 1 Ara (İbrahim iPhone foto: "2:16:16 .......... kaldı"): Text(.timer) WidgetKit'te TÜM genişliği ister (Apple bilinen hata,
             // developer.apple.com/forums/thread/662642) → ayrı Text("kaldı") en sağa kaçıyordu. Çözüm: sayaç + "kaldı" TEK Text (birleşik),
             // sola hizalı (multilineTextAlignment) → sayaç ile kaldı bitişik durur.
-            (Text(hedef, style: .timer)
+            let sayac = (Text(hedef, style: .timer)
                 .font(.system(size: aile == .systemSmall ? 28 : 30, weight: .bold, design: .rounded).monospacedDigit())
                 .foregroundColor(.rzAltinP)
              + Text("  " + L("kaldi")).font(.system(size: 11, weight: .medium)).foregroundColor(.rzKrem.opacity(0.7)))
                 .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // 1 Ara 18:44 (İbrahim: "Resim 1 içinde sağdaki boşlukta 'Regaib Kandili 10 Aralık Per akşamı başlar' ve geri gün sayar;
+            // kandil, Ramazan, bayram"): orta boyda sayacın sağındaki boşluğa sıradaki dinî gün (Diyanet listesi). Text(.timer) tüm genişliği
+            // istediği için sayaç sabit genişlikte (~%55), sağ sütun kalan alanda.
+            if aile != .systemSmall, let dg = e.o.diniGunler.first(where: { $0.hedef.addingTimeInterval($0.gece ? 12 * 3600 : 86400) > e.date }) {
+                let (gg, _) = gunSayYaz(dg.hedef, e.date)
+                HStack(alignment: .center, spacing: 6) {
+                    sayac.frame(width: 165, alignment: .leading)
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(dg.ad).font(.system(size: 12.5, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(diniTarihKisa(dg.gun) + (dg.gece ? " · " + L("aksam_baslar") : "")).font(.system(size: 9.5)).foregroundColor(.rzKrem.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(dg.hedef <= e.date ? L(dg.gece ? "bu_gece" : "bugun") : L("gun_kaldi", gg)).font(.system(size: 12, weight: .bold)).foregroundColor(.rzAltinP).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            } else {
+                sayac.frame(maxWidth: .infinity, alignment: .leading)
+            }
             if let kb = e.v.kerahatBitis(e.date) {
                 // 1 Ara: kerahat rozeti (rakipler: Ezan Vakti Pro, Tevazu, Namaz Vakitleri "kerahat uyarısı"). Kalan dk sayacı canlı (Text .timer).
                 HStack(spacing: 4) {

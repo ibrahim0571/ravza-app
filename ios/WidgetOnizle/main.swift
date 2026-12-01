@@ -15,6 +15,11 @@ import AppKit
     let p = RzProvider()
     var oz = p.ornekOzet(); oz.giris = true; oz.kilinan = ["Fajr", "Dhuhr"]; oz.seri = 12; oz.zikirBugun = 640; oz.zikirHedef = 1000; oz.sabah = true
     oz.hatimAd = "Ramazan Hatmi"; oz.hatimToplam = 30; oz.hatimBiten = 17
+    // 1 Ara: vakit widget'ı sağ boşlukta sıradaki dinî gün de görünsün (Diyanet 2026-27 örnek)
+    do { let df0 = DateFormatter(); df0.dateFormat = "yyyy-MM-dd"; df0.timeZone = TimeZone(identifier: "Europe/Istanbul")
+         oz.diniGunler = [("regaib", DIL == "tr" ? "Regaib Kandili" : "Raghaib Night", "2026-12-10", true), ("mirac", DIL == "tr" ? "Miraç Kandili" : "Isra & Mi'raj", "2027-01-04", true),
+                          ("berat", DIL == "tr" ? "Berat Kandili" : "Night of Bara'ah", "2027-01-22", true), ("ramazan-baslangic", DIL == "tr" ? "Ramazan Başlangıcı" : "Start of Ramadan", "2027-02-08", false)]
+            .map { k, a, t, g in let d = df0.date(from: t)!; return DiniGun(kod: k, ad: a, gun: d, hedef: g ? d.addingTimeInterval(18 * 3600) : d, gece: g) } }
     let e = RzEntry(date: Date(), v: p.ornekVakit(), o: oz)
     ciz(VakitPanelView(aile: .systemSmall, e: e), 158, 158, "1_vakit_kucuk")
     ciz(VakitPanelView(aile: .systemMedium, e: e), 338, 158, "2_vakit_orta")
