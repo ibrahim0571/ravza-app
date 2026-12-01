@@ -96,6 +96,9 @@ let SOZ: [String: [String]] = [
     "aksam": ["Akşam", "Maghrib", "المغرب", "Maghrib", "Maghrib", "Maghrib", "Maghrib", "Магриб", "Mexrib", "マグリブ", "昏礼"],
     "yatsi": ["Yatsı", "Isha", "العشاء", "Ischa", "Isha", "Isha", "Isha", "Иша", "Îşa", "イシャー", "宵礼"],
     "kaldi": ["kaldı", "left", "متبقٍ", "übrig", "restant", "mancano", "resterend", "осталось", "maye", "あと", "剩余"],
+    // 1 Ara (İbrahim: "kerahat vakti görünsün"): widget kerahat rozeti. Ravza src/lib/kerahat.ts ile aynı kural (doğuş+45, öğle-10, akşam-45).
+    "kerahat": ["Kerahat", "Makruh time", "وقت الكراهة", "Makruh-Zeit", "Temps makruh", "Tempo makruh", "Makruh-tijd", "Время макрух", "Kerahet", "マクルーフの時間", "Makruh 时间"],
+    "dk": ["%d dk", "%d min", "%d د", "%d Min", "%d min", "%d min", "%d min", "%d мин", "%d deq", "%d分", "%d分钟"],
     "ayet": ["Günün Âyeti", "Verse of the Day", "آية اليوم", "Vers des Tages", "Verset du jour", "Versetto del giorno", "Vers van de dag", "Аят дня", "Ayeta rojê", "今日の一節", "今日经文"],
     "esma": ["Günün Esmâsı", "Divine Name", "اسم اليوم", "Gottesname", "Nom divin", "Nome divino", "Naam van Allah", "Имя Аллаха", "Navê Xwedê", "今日の御名", "今日尊名"],
     "hicri": ["Hicrî", "Hijri", "هجري", "Hidschri", "Hégire", "Egira", "Hidjri", "Хиджри", "Koçî", "ヒジュラ暦", "伊历"],
@@ -177,6 +180,10 @@ struct Vakitler {
     /// 10 Kas (İbrahim): widget'ta bulunulan yerin adı (mahalle/ilçe/il). Gelmezse son bilinen ad kalır.
     var yerAd = ""
     var bos: Bool { saat.count < 6 }
+    /// 1 Ara: kerahat aralıkları (baş, bitiş): güneş doğuşu→+45 dk, öğleden 10 dk önce→öğle, akşamdan 45 dk önce→akşam (Ravza src/lib/kerahat.ts).
+    var kerahatlar: [(Date, Date)] { bos ? [] : [(saat[1], saat[1].addingTimeInterval(45 * 60)), (saat[2].addingTimeInterval(-10 * 60), saat[2]), (saat[4].addingTimeInterval(-45 * 60), saat[4])] }
+    /// Şu an kerahatteyse bitiş anı, değilse nil.
+    func kerahatBitis(_ d: Date) -> Date? { kerahatlar.first { d >= $0.0 && d < $0.1 }?.1 }
     /// (sıradaki vakit indeksi, hedef zaman, önceki vakit zamanı)
     func siradaki(_ simdi: Date) -> (Int, Date, Date) {
         guard !bos else { return (0, simdi.addingTimeInterval(3600), simdi) }
@@ -383,6 +390,7 @@ struct RzProvider: TimelineProvider {
             var t = simdi.addingTimeInterval(600)
             while t < sonraki { anlar.insert(t); t = t.addingTimeInterval(600) }   // halka ve yay 10 dk'da bir ilerler
             for d in v.saat where d > simdi && d < sonraki { anlar.insert(d.addingTimeInterval(1)) }   // vakit girince sıradaki değişir
+            for (a, b) in v.kerahatlar { for d in [a, b] where d > simdi && d < sonraki { anlar.insert(d.addingTimeInterval(1)) } }   // 1 Ara: kerahat rozeti tam vaktinde açılır/kapanır
             for d in anlar.sorted() { girdiler.append(RzEntry(date: d, v: v, o: o)) }
             completion(Timeline(entries: girdiler, policy: .after(sonraki)))
         }
@@ -427,7 +435,19 @@ struct VakitPanelView: View {
              + Text("  " + L("kaldi")).font(.system(size: 11, weight: .medium)).foregroundColor(.rzKrem.opacity(0.7)))
                 .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(L(VAKIT_AD[i])) · \(saatYaz(hedef))").font(.system(size: 10.5, weight: .medium)).foregroundColor(.rzKrem.opacity(0.75))
+            if let kb = e.v.kerahatBitis(e.date) {
+                // 1 Ara: kerahat rozeti (rakipler: Ezan Vakti Pro, Tevazu, Namaz Vakitleri "kerahat uyarısı"). Kalan dk sayacı canlı (Text .timer).
+                HStack(spacing: 4) {
+                    Circle().fill(Color(red: 0.94, green: 0.45, blue: 0.36)).frame(width: 6, height: 6)
+                    (Text(L("kerahat") + " · ") + Text(kb, style: .timer)).font(.system(size: 10.5, weight: .bold)).foregroundColor(Color(red: 1, green: 0.82, blue: 0.76))
+                        .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 7).padding(.vertical, 2)
+                .background(Capsule().fill(Color(red: 0.75, green: 0.29, blue: 0.18).opacity(0.35)))
+                .overlay(Capsule().stroke(Color(red: 0.94, green: 0.45, blue: 0.36).opacity(0.6), lineWidth: 0.8))
+            } else {
+                Text("\(L(VAKIT_AD[i])) · \(saatYaz(hedef))").font(.system(size: 10.5, weight: .medium)).foregroundColor(.rzKrem.opacity(0.75))
+            }
             if aile != .systemSmall && !e.v.bos {
                 Spacer(minLength: 2)
                 HStack(spacing: 2) {
