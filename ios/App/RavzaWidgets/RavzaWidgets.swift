@@ -418,12 +418,15 @@ struct VakitPanelView: View {
                 Text(L(VAKIT_AD[i])).font(.system(size: aile == .systemSmall ? 14 : 16, weight: .bold, design: .serif)).foregroundColor(.rzAltin)
                 if aile != .systemSmall { Text(VAKIT_AR[i]).font(.system(size: 14)).foregroundColor(.rzKrem.opacity(0.7)) }
             }
-            HStack(alignment: .lastTextBaseline, spacing: 5) {
-                Text(hedef, style: .timer)
-                    .font(.system(size: aile == .systemSmall ? 28 : 30, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(rzAltinGrad).lineLimit(1).minimumScaleFactor(0.6)
-                Text(L("kaldi")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.65)).lineLimit(1)
-            }
+            // 1 Ara (İbrahim iPhone foto: "2:16:16 .......... kaldı"): Text(.timer) WidgetKit'te TÜM genişliği ister (Apple bilinen hata,
+            // developer.apple.com/forums/thread/662642) → ayrı Text("kaldı") en sağa kaçıyordu. Çözüm: sayaç + "kaldı" TEK Text (birleşik),
+            // sola hizalı (multilineTextAlignment) → sayaç ile kaldı bitişik durur.
+            (Text(hedef, style: .timer)
+                .font(.system(size: aile == .systemSmall ? 28 : 30, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundColor(.rzAltinP)
+             + Text("  " + L("kaldi")).font(.system(size: 11, weight: .medium)).foregroundColor(.rzKrem.opacity(0.7)))
+                .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Text("\(L(VAKIT_AD[i])) · \(saatYaz(hedef))").font(.system(size: 10.5, weight: .medium)).foregroundColor(.rzKrem.opacity(0.75))
             if aile != .systemSmall && !e.v.bos {
                 Spacer(minLength: 2)
