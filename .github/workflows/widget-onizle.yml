@@ -19,6 +19,9 @@ jobs:
               -e 's/\.accessoryCircular, \.accessoryRectangular, \.accessoryInline//' -e '/Zikirmatik() }$/d' \
               -e 's/\.systemMedium, \.accessoryRectangular, \.accessoryCircular, \.accessoryInline\]/.systemMedium]/' \
               -e 's/^                    AccessoryWidgetBackground()$/                    Circle().opacity(0.15)/' \
+              -e 's/let kilit: Bool = { switch aile { case .accessoryRectangular, .accessoryCircular, .accessoryInline: return true; default: return false } }()/let kilit = false/' \
+              -e '/^\/\/\/ 1 Ara (İbrahim: "kilit ekranı widget.ımız/,/^struct DiniGunWidget: Widget {$/{/^struct DiniGunWidget: Widget {$/!d;}' \
+              -e 's/^            DiniGunKilit(liste: liste, simdi: e.date, aile: aile, yedek: e.o.kandil, yedekGun: e.o.kandilGun)$/            EmptyView()/' \
               ../App/RavzaWidgets/RavzaWidgets.swift > widget.swift
           mkdir -p cikti
           for d in tr ar en; do

@@ -700,7 +700,8 @@ struct DiniGunView: View {
     let e: RzEntry
     var body: some View {
         let liste = e.o.diniGunler.filter { $0.hedef.addingTimeInterval($0.gece ? 12 * 3600 : 86400) > e.date }
-        if aile == .accessoryRectangular || aile == .accessoryCircular || aile == .accessoryInline {
+        let kilit: Bool = { switch aile { case .accessoryRectangular, .accessoryCircular, .accessoryInline: return true; default: return false } }()
+        if kilit {
             DiniGunKilit(liste: liste, simdi: e.date, aile: aile, yedek: e.o.kandil, yedekGun: e.o.kandilGun)
                 .widgetURL(URL(string: SITE + "/takvim"))
         } else {
