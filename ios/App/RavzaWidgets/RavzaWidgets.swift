@@ -528,14 +528,25 @@ struct HalkaView: View {
             .gaugeStyle(.accessoryCircular)
             .widgetURL(URL(string: SITE + "/ezan-vakti"))
         case .accessoryRectangular:
+            // 1 Ara (İbrahim: "kilit ekranında diğer uygulamalardaki gibi"): kerahatteyse üst satır "⚠ Kerahat · mm:ss", alt satır sıradaki vakit
+            if let kb = e.v.kerahatBitis(e.date) {
+                VStack(alignment: .leading, spacing: 1) {
+                    (Text("⚠ " + L("kerahat") + " ") + Text(kb, style: .timer)).font(.system(size: 14, weight: .bold).monospacedDigit())
+                    Text("\(L(VAKIT_AD[i])) \(saatYaz(hedef))").font(.system(size: 13))
+                    ProgressView(timerInterval: onceki...hedef, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                }
+                .widgetURL(URL(string: SITE + "/ezan-vakti"))
+            } else {
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(L(VAKIT_AD[i])) \(saatYaz(hedef))").font(.system(size: 15, weight: .bold))
                 Text(hedef, style: .timer).font(.system(size: 13).monospacedDigit())
                 ProgressView(timerInterval: onceki...hedef, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
             }
             .widgetURL(URL(string: SITE + "/ezan-vakti"))
+            }
         case .accessoryInline:
-            Text("\(L(VAKIT_AD[i])) \(saatYaz(hedef))")
+            if e.v.kerahatBitis(e.date) != nil { Text("⚠ " + L("kerahat") + " · \(L(VAKIT_AD[i])) \(saatYaz(hedef))") }
+            else { Text("\(L(VAKIT_AD[i])) \(saatYaz(hedef))") }
         default:
             ZStack {
                 Halka(oran: max(0, min(1, e.date.timeIntervalSince(onceki) / max(1, hedef.timeIntervalSince(onceki)))))
@@ -689,6 +700,10 @@ struct DiniGunView: View {
     let e: RzEntry
     var body: some View {
         let liste = e.o.diniGunler.filter { $0.hedef.addingTimeInterval($0.gece ? 12 * 3600 : 86400) > e.date }
+        if aile == .accessoryRectangular || aile == .accessoryCircular || aile == .accessoryInline {
+            DiniGunKilit(liste: liste, simdi: e.date, aile: aile, yedek: e.o.kandil, yedekGun: e.o.kandilGun)
+                .widgetURL(URL(string: SITE + "/takvim"))
+        } else {
         VStack(alignment: .leading, spacing: 3) {
             RzUst(baslik: L("dini_gunler"), sag: "\(e.v.hicriGun) \(e.v.hicriAy) \(e.v.hicriYil)")
             if let ilk = liste.first {
@@ -754,12 +769,45 @@ struct DiniGunView: View {
         }
         .rzZemin()
         .widgetURL(URL(string: SITE + "/takvim"))
+        }
+    }
+}
+/// 1 Ara (İbrahim: "kilit ekranı widget'ımız, diğer uygulamalarda olan yok mu"): kilit ekranı sürümü (sistem rengi, arka plansız).
+struct DiniGunKilit: View {
+    let liste: [DiniGun]; let simdi: Date; let aile: WidgetFamily; let yedek: String; let yedekGun: Int
+    var body: some View {
+        if let ilk = liste.first {
+            let (g, hm) = gunSayYaz(ilk.hedef, simdi)
+            let basladi = ilk.hedef <= simdi
+            switch aile {
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    VStack(spacing: 0) {
+                        Text(basladi ? "🌙" : "\(g)").font(.system(size: basladi ? 18 : 20, weight: .bold, design: .rounded).monospacedDigit())
+                        Text(basladi ? L(ilk.gece ? "bu_gece" : "bugun") : L("gun")).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                }
+            case .accessoryInline:
+                Text(basladi ? "🌙 \(ilk.ad) · " + L(ilk.gece ? "bu_gece" : "bugun") : "🌙 \(ilk.ad) · \(g) " + L("gun"))
+            default:
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("🌙 " + ilk.ad).font(.system(size: 15, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                    if basladi { Text(L(ilk.gece ? "bu_gece" : "bugun")).font(.system(size: 14, weight: .semibold)) }
+                    else { Text("\(g) " + L("gun") + " \(hm) " + L("saat_kisa")).font(.system(size: 14, weight: .semibold).monospacedDigit()).lineLimit(1) }
+                    Text(diniTarihKisa(ilk.gun) + (ilk.gece ? " · " + L("aksam_baslar") : "")).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+        } else {
+            Text(yedek.isEmpty ? "—" : (yedekGun >= 0 ? "🌙 \(yedek) · " + L("gun_kaldi", yedekGun) : yedek)).font(.system(size: 13, weight: .semibold))
+        }
     }
 }
 struct DiniGunWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "RavzaDiniGun", provider: RzProvider()) { DiniGunView(e: $0) }
-            .configurationDisplayName(L("dini_gunler")).description(L("dini_gunler_ac")).supportedFamilies([.systemSmall, .systemMedium])
+            .configurationDisplayName(L("dini_gunler")).description(L("dini_gunler_ac"))
+            .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryCircular, .accessoryInline])
     }
 }
 

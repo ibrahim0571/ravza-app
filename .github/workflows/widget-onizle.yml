@@ -17,6 +17,8 @@ jobs:
           # 1 Ara: Live Activity (iOS 16.2, ActivityKit) + bildirim 'ephemeral' macOS'ta yok → önizleme kopyasından çıkar (mağaza koduna dokunmaz)
           sed -e '/^@available(iOSApplicationExtension 17.0, \*)$/,/^}$/d' -e '/^@available(iOSApplicationExtension 16.2, \*)$/,/^}$/d' -e '/YuzukCanli() }$/d' -e 's/ || a.authorizationStatus == .ephemeral//' -e 's/Button(intent: KildimIntent(vakit: kod)) { ic }.buttonStyle(.plain)/ic/' -e 's/^import AppIntents//' -e 's/^import ActivityKit//' -e 's/@main//' -e 's/@Environment(\\.widgetFamily) var aile/var aile: WidgetFamily = .systemMedium/' -e 's/iOSApplicationExtension 17.0/macOS 99.0/g' \
               -e 's/\.accessoryCircular, \.accessoryRectangular, \.accessoryInline//' -e '/Zikirmatik() }$/d' \
+              -e 's/\.systemMedium, \.accessoryRectangular, \.accessoryCircular, \.accessoryInline\]/.systemMedium]/' \
+              -e 's/^                    AccessoryWidgetBackground()$/                    Circle().opacity(0.15)/' \
               ../App/RavzaWidgets/RavzaWidgets.swift > widget.swift
           mkdir -p cikti
           for d in tr ar en; do
