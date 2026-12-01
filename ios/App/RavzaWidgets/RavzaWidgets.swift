@@ -103,6 +103,13 @@ let SOZ: [String: [String]] = [
     "esma": ["Günün Esmâsı", "Divine Name", "اسم اليوم", "Gottesname", "Nom divin", "Nome divino", "Naam van Allah", "Имя Аллаха", "Navê Xwedê", "今日の御名", "今日尊名"],
     "hicri": ["Hicrî", "Hijri", "هجري", "Hidschri", "Hégire", "Egira", "Hidjri", "Хиджри", "Koçî", "ヒジュラ暦", "伊历"],
     "bugun": ["Bugün", "Today", "اليوم", "Heute", "Aujourd'hui", "Oggi", "Vandaag", "Сегодня", "Îro", "今日", "今天"],
+    // 1 Ara: Dinî Günler widget'ı
+    "dini_gunler": ["Dinî Günler", "Holy Days", "الأيام المباركة", "Heilige Tage", "Jours saints", "Giorni sacri", "Heilige dagen", "Священные дни", "Rojên pîroz", "聖なる日", "圣日"],
+    "dini_gunler_ac": ["Kandil ve bayramlara kalan süre (Diyanet takvimi)", "Time left to holy nights and Eids", "الوقت المتبقي للليالي المباركة والأعياد", "Zeit bis zu heiligen Nächten und Festen", "Temps avant les nuits saintes et les Aïds", "Tempo alle notti sacre e alle feste", "Tijd tot heilige nachten en feesten", "Время до священных ночей и праздников", "Dem heta şevên pîroz û cejnan", "聖なる夜と祭日までの時間", "距圣夜与节日的时间"],
+    "gun": ["gün", "days", "يوم", "Tage", "jours", "giorni", "dagen", "дн.", "roj", "日", "天"],
+    "saat_kisa": ["sa", "h", "س", "Std", "h", "h", "u", "ч", "st", "時間", "小时"],
+    "bu_gece": ["Bu gece", "Tonight", "الليلة", "Heute Nacht", "Ce soir", "Stanotte", "Vannacht", "Сегодня ночью", "Îșev", "今夜", "今夜"],
+    "aksam_baslar": ["akşam başlar", "begins at sunset", "تبدأ مساءً", "beginnt am Abend", "commence au coucher", "inizia al tramonto", "begint bij zonsondergang", "начинается вечером", "êrî dest pê dike", "日没から", "日落开始"],
     "gun_kaldi": ["%d gün kaldı", "%d days left", "بعد %d يومًا", "noch %d Tage", "dans %d jours", "tra %d giorni", "nog %d dagen", "через %d дн.", "%d roj mane", "あと%d日", "还有%d天"],
     "cuma": ["Cuma", "Friday", "الجمعة", "Freitag", "Vendredi", "Venerdì", "Vrijdag", "Пятница", "În", "金曜日", "主麻日"],
     "cuma_namazina": ["Cuma namazına", "To Friday prayer", "حتى صلاة الجمعة", "Bis zum Freitagsgebet", "Jusqu'à la prière du vendredi", "Alla preghiera del venerdì", "Tot het vrijdaggebed", "До пятничного намаза", "Heta nimêja înê", "金曜礼拝まで", "距主麻礼拜"],
@@ -196,11 +203,15 @@ struct Vakitler {
     }
 }
 
+struct DiniGun { var kod: String; var ad: String; var gun: Date; var hedef: Date; var gece: Bool }
+
 struct Ozet {
     var ayetAr = "", ayetMeal = "", ayetKaynak = ""
     var hadis = "", hadisKaynak = ""
     var esmaAr = "", esmaAd = "", esmaAnlam = "", esmaAdet = 0
     var kandil = "", kandilGun = -1
+    /// 1 Ara (İbrahim: "widget'ta dinî gün geri sayımları olsun"): sonraki 4 dinî gün, tarih Diyanet resmî listesi (sunucu widget-ozet dini_gunler)
+    var diniGunler: [DiniGun] = []
     var kampId = "", kampBaslik = "", kampAr = "", kampToplam = 0, kampHedef = 0, kampBenim = 0
     // Kişisel (jeton varsa): namaz, hedef, ezkâr, hatim
     var giris = false
@@ -296,6 +307,16 @@ enum Veri {
         if let h = j["hadis"] as? [String: Any] { o.hadis = h["metin"] as? String ?? ""; o.hadisKaynak = h["kaynak"] as? String ?? "" }
         if let e = j["esma"] as? [String: Any] { o.esmaAr = e["ar"] as? String ?? ""; o.esmaAd = e["ad"] as? String ?? ""; o.esmaAnlam = e["anlam"] as? String ?? ""; o.esmaAdet = e["adet"] as? Int ?? 0 }
         if let m = j["mubarek"] as? [String: Any] { o.kandil = m["ad"] as? String ?? ""; o.kandilGun = m["kalan_gun"] as? Int ?? -1 }
+        if let dg = j["dini_gunler"] as? [[String: Any]] {
+            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; f.timeZone = TimeZone(identifier: "Europe/Istanbul"); f.locale = Locale(identifier: "en_US_POSIX")
+            o.diniGunler = dg.compactMap { x in
+                guard let ad = x["ad"] as? String, let t = x["tarih"] as? String, let gun = f.date(from: t) else { return nil }
+                // Kandil: gece başlar (listedeki günün akşamı ≈ 18:00); bayram/diğerleri: o gün 00:00
+                var hedef = gun
+                if let g = x["gece"] as? String, let gd = f.date(from: g) { hedef = gd.addingTimeInterval(18 * 3600) }
+                return DiniGun(kod: x["kod"] as? String ?? "", ad: ad, gun: gun, hedef: hedef, gece: x["gece"] is String)
+            }
+        }
         if let k = j["kampanya"] as? [String: Any] {
             o.kampId = k["id"] as? String ?? ""; o.kampBaslik = k["baslik"] as? String ?? ""; o.kampAr = k["arapca"] as? String ?? ""
             o.kampToplam = (k["toplam"] as? NSNumber)?.intValue ?? 0; o.kampHedef = (k["hedef"] as? NSNumber)?.intValue ?? 0
@@ -636,6 +657,69 @@ struct Hicri: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "RavzaHicri", provider: RzProvider()) { HicriView(e: $0) }
             .configurationDisplayName(L("hicri")).description(L("hicri_ac")).supportedFamilies([.systemSmall])
+    }
+}
+
+// MARK: - 11b · Dinî Günler geri sayımı (1 Ara 2026, İbrahim: "dinî günlere şu kadar kaldığını göreyim")
+// Rakipler: Athan (Ramazan/bayram geri sayım kartı), Muslim Pro (holy days listesi), Muslim Athan Pro (Mi'rac/Berat hatırlatma).
+// Bizde: büyük canlı geri sayım (gün + saat:dakika, kandilde gece başlangıcına) + sıradaki 3 gün. Tarih Diyanet resmî listesi.
+func gunSayYaz(_ hedef: Date, _ simdi: Date) -> (Int, String) {
+    let s = max(0, Int(hedef.timeIntervalSince(simdi))); let g = s / 86400; let sa = (s % 86400) / 3600; let dk = (s % 3600) / 60
+    return (g, String(format: "%02d:%02d", sa, dk))
+}
+func tarihKisa(_ d: Date) -> String { let f = DateFormatter(); f.locale = Locale(identifier: DIL == "ku" ? "tr" : DIL); f.timeZone = TimeZone(identifier: "Europe/Istanbul"); f.setLocalizedDateFormatFromTemplate("dMMMEEE"); return f.string(from: d) }
+struct DiniGunView: View {
+    @Environment(\.widgetFamily) var aile
+    let e: RzEntry
+    var body: some View {
+        let liste = e.o.diniGunler.filter { $0.hedef.addingTimeInterval($0.gece ? 12 * 3600 : 86400) > e.date }
+        VStack(alignment: .leading, spacing: 3) {
+            RzUst(baslik: L("dini_gunler"), sag: "\(e.v.hicriGun) \(e.v.hicriAy) \(e.v.hicriYil)")
+            if let ilk = liste.first {
+                let (g, hm) = gunSayYaz(ilk.hedef, e.date)
+                let basladi = ilk.hedef <= e.date
+                Text(ilk.ad).font(.system(size: 16, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
+                if basladi {
+                    Text(L(ilk.gece ? "bu_gece" : "bugun")).font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(rzAltinGrad)
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(g)").font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
+                        Text(L("gun")).font(.system(size: 13, weight: .semibold)).foregroundColor(.rzKrem.opacity(0.8))
+                        Text(hm).font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit()).foregroundColor(.rzAltinP).padding(.leading, 4)
+                        Text(L("saat_kisa")).font(.system(size: 11)).foregroundColor(.rzKrem.opacity(0.7))
+                        Spacer(minLength: 0)
+                    }
+                }
+                Text(tarihKisa(ilk.gun) + (ilk.gece ? " · " + L("aksam_baslar") : "")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.65)).lineLimit(1)
+                if aile != .systemSmall {
+                    Spacer(minLength: 2)
+                    HStack(spacing: 4) {
+                        ForEach(Array(liste.dropFirst().prefix(3).enumerated()), id: \.offset) { _, d in
+                            let (gg, _) = gunSayYaz(d.hedef, e.date)
+                            VStack(spacing: 1) {
+                                Text(d.ad).font(.system(size: 9)).foregroundColor(.rzKrem.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.6)
+                                Text("\(gg) " + L("gun")).font(.system(size: 12.5, weight: .bold).monospacedDigit()).foregroundColor(.rzKrem)
+                            }
+                            .frame(maxWidth: .infinity).padding(.vertical, 4)
+                            .background(RoundedRectangle(cornerRadius: 9).fill(Color.rzAltin.opacity(0.10)))
+                        }
+                    }
+                } else { Spacer(minLength: 0) }
+            } else {
+                Spacer()
+                Text(e.o.kandil.isEmpty ? "—" : e.o.kandil).font(.system(size: 14, weight: .bold)).foregroundColor(.rzAltin)
+                if e.o.kandilGun >= 0 { Text(e.o.kandilGun == 0 ? L("bugun") : L("gun_kaldi", e.o.kandilGun)).font(.system(size: 20, weight: .bold)).foregroundStyle(rzAltinGrad) }
+                Spacer()
+            }
+        }
+        .rzZemin()
+        .widgetURL(URL(string: SITE + "/takvim"))
+    }
+}
+struct DiniGunWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaDiniGun", provider: RzProvider()) { DiniGunView(e: $0) }
+            .configurationDisplayName(L("dini_gunler")).description(L("dini_gunler_ac")).supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
@@ -1239,6 +1323,7 @@ struct RavzaWidgetPaketi: WidgetBundle {
         Ayet()
         Esma()
         Hicri()
+        DiniGunWidget()
         Cuma()
         Kampanya()
         if #available(iOSApplicationExtension 17.0, *) { Zikirmatik() }

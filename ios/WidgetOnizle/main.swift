@@ -18,10 +18,19 @@ import AppKit
     let e = RzEntry(date: Date(), v: p.ornekVakit(), o: oz)
     ciz(VakitPanelView(aile: .systemSmall, e: e), 158, 158, "1_vakit_kucuk")
     ciz(VakitPanelView(aile: .systemMedium, e: e), 338, 158, "2_vakit_orta")
-    // 1 Ara: kerahat anı önizlemesi (akşamdan 20 dk önce → "Kerahat · 20:00" rozeti)
-    let ek = RzEntry(date: p.ornekVakit().saat[4].addingTimeInterval(-20 * 60), v: p.ornekVakit(), o: oz)
+    // 1 Ara: kerahat anı önizlemesi. ImageRenderer Text(.timer)'ı GERÇEK saate göre çizer → akşamı şimdi+20 dk'ya kaydır (kerahat · 20:00 görünür)
+    var vk = p.ornekVakit(); let fark = Date().addingTimeInterval(20 * 60).timeIntervalSince(vk.saat[4]); vk.saat = vk.saat.map { $0.addingTimeInterval(fark) }
+    let ek = RzEntry(date: Date(), v: vk, o: oz)
     ciz(VakitPanelView(aile: .systemMedium, e: ek), 338, 158, "2b_vakit_orta_kerahat")
     ciz(VakitPanelView(aile: .systemSmall, e: ek), 158, 158, "1b_vakit_kucuk_kerahat")
+    // 1 Ara: Dinî Günler widget'ı (Diyanet 2026-27 listesinden örnek: Regaib 10 Ara akşamı, Miraç 4 Oca, Berat 22 Oca, Ramazan 8 Şub)
+    var od = oz; let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"; df.timeZone = TimeZone(identifier: "Europe/Istanbul")
+    od.diniGunler = [("regaib", DIL == "tr" ? "Regaib Kandili" : "Raghaib Night", "2026-12-10", true), ("mirac", DIL == "tr" ? "Miraç Kandili" : "Isra & Mi'raj", "2027-01-04", true),
+                     ("berat", DIL == "tr" ? "Berat Kandili" : "Night of Bara'ah", "2027-01-22", true), ("ramazan-baslangic", DIL == "tr" ? "Ramazan Başlangıcı" : "Start of Ramadan", "2027-02-08", false)]
+        .map { k, a, t, g in let d = df.date(from: t)!; return DiniGun(kod: k, ad: a, gun: d, hedef: g ? d.addingTimeInterval(18 * 3600) : d, gece: g) }
+    let ed = RzEntry(date: Date(), v: p.ornekVakit(), o: od)
+    ciz(DiniGunView(aile: .systemMedium, e: ed), 338, 158, "2c_dini_gunler_orta")
+    ciz(DiniGunView(aile: .systemSmall, e: ed), 158, 158, "1c_dini_gunler_kucuk")
     ciz(HalkaView(aile: .systemSmall, e: e), 158, 158, "3_halka")
     ciz(AyetView(aile: .systemMedium, e: e), 338, 158, "4_ayet_orta")
     ciz(AyetView(aile: .systemLarge, e: e), 338, 354, "5_ayet_buyuk")
