@@ -678,10 +678,31 @@ struct DiniGunView: View {
             if let ilk = liste.first {
                 let (g, hm) = gunSayYaz(ilk.hedef, e.date)
                 let basladi = ilk.hedef <= e.date
+                if aile != .systemSmall {
+                    // 1 Ara 18:20 (İbrahim: "kandil vs yazılar sağdaki boşlukta olabilir"): solda büyük geri sayım, sağda ad + tarih
+                    HStack(alignment: .center, spacing: 10) {
+                        if basladi {
+                            Text(L(ilk.gece ? "bu_gece" : "bugun")).font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(rzAltinGrad).fixedSize()
+                        } else {
+                            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                                Text("\(g)").font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
+                                Text(L("gun")).font(.system(size: 13, weight: .semibold)).foregroundColor(.rzKrem.opacity(0.8))
+                                Text(hm).font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit()).foregroundColor(.rzAltinP).padding(.leading, 2)
+                                Text(L("saat_kisa")).font(.system(size: 11)).foregroundColor(.rzKrem.opacity(0.7))
+                            }.fixedSize()
+                        }
+                        Spacer(minLength: 4)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(ilk.ad).font(.system(size: 15, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(2).multilineTextAlignment(.trailing).minimumScaleFactor(0.7)
+                            Text(diniTarihKisa(ilk.gun)).font(.system(size: 11, weight: .semibold)).foregroundColor(.rzKrem.opacity(0.85)).lineLimit(1)
+                            if ilk.gece { Text(L("aksam_baslar")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.6)).lineLimit(1) }
+                        }
+                    }
+                } else {
                 Text(ilk.ad).font(.system(size: 16, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
                 if basladi {
                     Text(L(ilk.gece ? "bu_gece" : "bugun")).font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(rzAltinGrad)
-                } else if aile == .systemSmall {
+                } else {
                     // 1 Ara: küçükte gün ve sa:dk ayrı satır (yan yana sığmıyor, saat bölünüyordu)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text("\(g)").font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
@@ -691,16 +712,9 @@ struct DiniGunView: View {
                         Text(hm).font(.system(size: 18, weight: .bold, design: .rounded).monospacedDigit()).foregroundColor(.rzAltinP).fixedSize()
                         Text(L("saat_kisa")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.7))
                     }
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text("\(g)").font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
-                        Text(L("gun")).font(.system(size: 13, weight: .semibold)).foregroundColor(.rzKrem.opacity(0.8))
-                        Text(hm).font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit()).foregroundColor(.rzAltinP).padding(.leading, 4)
-                        Text(L("saat_kisa")).font(.system(size: 11)).foregroundColor(.rzKrem.opacity(0.7))
-                        Spacer(minLength: 0)
-                    }
                 }
                 Text(diniTarihKisa(ilk.gun) + (ilk.gece ? " · " + L("aksam_baslar") : "")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.65)).lineLimit(1)
+                }
                 if aile != .systemSmall {
                     Spacer(minLength: 2)
                     HStack(spacing: 4) {
