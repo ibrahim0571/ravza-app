@@ -681,6 +681,16 @@ struct DiniGunView: View {
                 Text(ilk.ad).font(.system(size: 16, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
                 if basladi {
                     Text(L(ilk.gece ? "bu_gece" : "bugun")).font(.system(size: 28, weight: .bold, design: .rounded)).foregroundStyle(rzAltinGrad)
+                } else if aile == .systemSmall {
+                    // 1 Ara: küçükte gün ve sa:dk ayrı satır (yan yana sığmıyor, saat bölünüyordu)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(g)").font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
+                        Text(L("gun")).font(.system(size: 13, weight: .semibold)).foregroundColor(.rzKrem.opacity(0.8))
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(hm).font(.system(size: 18, weight: .bold, design: .rounded).monospacedDigit()).foregroundColor(.rzAltinP).fixedSize()
+                        Text(L("saat_kisa")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.7))
+                    }
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text("\(g)").font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
