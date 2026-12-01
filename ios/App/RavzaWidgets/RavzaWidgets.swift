@@ -1402,6 +1402,53 @@ struct YuzukCanli: Widget {
     }
 }
 
+// ═══ 2 Ara (#9236): EZAN CANLI ETKİNLİĞİ — kilit ekranı + Dynamic Island, sayaç sistemde akar ═══
+@available(iOSApplicationExtension 16.2, *)
+struct EzanCanli: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: RavzaEzanAttributes.self) { ctx in
+            let s = ctx.state
+            HStack(spacing: 14) {
+                Image(systemName: "moon.stars.fill").font(.system(size: 26)).foregroundColor(.rzAltin).frame(width: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(s.vakitAd) · \(s.saat)").font(.system(size: 14, weight: .semibold)).foregroundColor(.rzKrem)
+                    Text(timerInterval: Date()...max(Date(), s.hedef), countsDown: true)
+                        .font(.system(size: 30, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
+                    if !s.yer.isEmpty { Text(s.yer).font(.system(size: 11)).foregroundColor(.rzKrem.opacity(0.75)).lineLimit(1) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .activityBackgroundTint(Color.rzZ2)
+            .activitySystemActionForegroundColor(.rzAltin)
+            .widgetURL(URL(string: SITE + "/ezan-vakti"))
+        } dynamicIsland: { ctx in
+            let s = ctx.state
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    Label(s.vakitAd, systemImage: "moon.stars.fill").font(.system(size: 13, weight: .semibold)).foregroundColor(.rzAltin)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    Text(s.saat).font(.system(size: 16, weight: .bold).monospacedDigit()).foregroundColor(.rzKrem)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    Text(timerInterval: Date()...max(Date(), s.hedef), countsDown: true)
+                        .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad)
+                        .frame(maxWidth: .infinity)
+                }
+            } compactLeading: {
+                Image(systemName: "moon.stars.fill").foregroundColor(.rzAltin)
+            } compactTrailing: {
+                Text(timerInterval: Date()...max(Date(), s.hedef), countsDown: true)
+                    .font(.system(size: 13, weight: .bold).monospacedDigit()).foregroundColor(.rzAltin).frame(maxWidth: 56)
+            } minimal: {
+                Image(systemName: "moon.stars.fill").foregroundColor(.rzAltin)
+            }
+            .widgetURL(URL(string: SITE + "/ezan-vakti"))
+        }
+    }
+}
+
 @main
 struct RavzaWidgetPaketi: WidgetBundle {
     var body: some Widget {
@@ -1420,5 +1467,6 @@ struct RavzaWidgetPaketi: WidgetBundle {
         Hatim()
         Yuzuk()
         if #available(iOSApplicationExtension 16.2, *) { YuzukCanli() }
+        if #available(iOSApplicationExtension 16.2, *) { EzanCanli() }
     }
 }

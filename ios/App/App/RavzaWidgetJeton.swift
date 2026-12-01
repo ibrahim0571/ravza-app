@@ -38,6 +38,8 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "yuzukYaz", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "aktiviteGuncelle", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "aktiviteBitir", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ezanAktivite", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "ezanAktiviteBitir", returnType: CAPPluginReturnPromise),
     ]
     @objc func ayarla(_ call: CAPPluginCall) {
         RzAnahtar.yaz(call.getString("jeton"))
@@ -91,6 +93,41 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
                 for a in Activity<RavzaYuzukAttributes>.activities { await a.end(nil, dismissalPolicy: .after(Date().addingTimeInterval(900))) }
                 call.resolve(["ok": true])
             }
+            return
+        }
+        #endif
+        call.resolve(["ok": false])
+    }
+    /// 2 Ara (#9236): ezan Canlı Etkinliği. {vakit_ad, saat, hedef_ms, yer}. Aynı hedef varsa dokunmaz; geçmiş/eskileri bitirir.
+    @objc func ezanAktivite(_ call: CAPPluginCall) {
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) {
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else { call.resolve(["ok": false, "neden": "kapali"]); return }
+            let ms = call.getDouble("hedef_ms") ?? 0
+            guard ms > Date().timeIntervalSince1970 * 1000 else { call.resolve(["ok": false, "neden": "gecmis"]); return }
+            let hedef = Date(timeIntervalSince1970: ms / 1000)
+            let st = RavzaEzanAttributes.ContentState(vakitAd: call.getString("vakit_ad") ?? "", saat: call.getString("saat") ?? "",
+                                                      hedef: hedef, yer: call.getString("yer") ?? "")
+            Task {
+                var ayniVar = false
+                for a in Activity<RavzaEzanAttributes>.activities {
+                    if a.content.state.hedef == hedef && !ayniVar { ayniVar = true; if a.content.state != st { await a.update(ActivityContent(state: st, staleDate: hedef.addingTimeInterval(300))) } }
+                    else { await a.end(nil, dismissalPolicy: .immediate) }
+                }
+                if !ayniVar {
+                    _ = try? Activity.request(attributes: RavzaEzanAttributes(), content: ActivityContent(state: st, staleDate: hedef.addingTimeInterval(300)), pushType: nil)
+                }
+                call.resolve(["ok": true])
+            }
+            return
+        }
+        #endif
+        call.resolve(["ok": false, "neden": "ios_eski"])
+    }
+    @objc func ezanAktiviteBitir(_ call: CAPPluginCall) {
+        #if canImport(ActivityKit)
+        if #available(iOS 16.2, *) {
+            Task { for a in Activity<RavzaEzanAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }; call.resolve(["ok": true]) }
             return
         }
         #endif
