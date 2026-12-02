@@ -623,7 +623,7 @@ struct TumVakitView: View {
     }
     @ViewBuilder func satir(_ i: Int, _ si: Int) -> some View {
         HStack(spacing: 3) {
-            Text(String(L(VAKIT_AD[i]).prefix(5))).lineLimit(1)
+            Text(L(VAKIT_AD[i])).lineLimit(1).minimumScaleFactor(0.7)   // 2 Ara: prefix(5) "İkind" kesiyordu
             Text(saatYaz(e.v.saat[i])).monospacedDigit()
         }
         .font(.system(size: 12, weight: i == si ? .heavy : .regular))
