@@ -20,6 +20,7 @@ jobs:
               -e '/^struct TumVakitler: Widget {$/,/^}$/d' -e '/^struct KibleKisayol: Widget {$/,/^}$/d' -e '/^        TumVakitler()$/d' -e '/^        KibleKisayol()$/d' \
               -e 's/\.systemMedium, \.accessoryRectangular, \.accessoryCircular, \.accessoryInline\]/.systemMedium]/' \
               -e 's/^                    AccessoryWidgetBackground()$/                    Circle().opacity(0.15)/' \
+              -e 's/^            AccessoryWidgetBackground()$/            Circle().opacity(0.15)/' \
               -e 's/let kilit: Bool = { switch aile { case .accessoryRectangular, .accessoryCircular, .accessoryInline: return true; default: return false } }()/let kilit = false/' \
               -e '/^\/\/\/ 1 Ara (İbrahim: "kilit ekranı widget.ımız/,/^struct DiniGunWidget: Widget {$/{/^struct DiniGunWidget: Widget {$/!d;}' \
               -e 's/^            DiniGunKilit(liste: liste, simdi: e.date, aile: aile, yedek: e.o.kandil, yedekGun: e.o.kandilGun)$/            EmptyView()/' \

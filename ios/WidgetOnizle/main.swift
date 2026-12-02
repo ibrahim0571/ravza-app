@@ -37,6 +37,9 @@ import AppKit
     ciz(DiniGunView(aile: .systemMedium, e: ed), 338, 158, "2c_dini_gunler_orta")
     ciz(DiniGunView(aile: .systemSmall, e: ed), 158, 158, "1c_dini_gunler_kucuk")
     ciz(HalkaView(aile: .systemSmall, e: e), 158, 158, "3_halka")
+    // 2 Ara (#9207): kilit ekranı (iPhone 15/16 ölçüsü: dikdörtgen 172x76 pt, yuvarlak 76 pt), widget çerçevesi siyah kilit ekranı gibi
+    ciz(TumVakitView(e: e).foregroundColor(.white), 196, 100, "3b_kilit_tum_vakitler")
+    ciz(KibleKisayolView(e: e).foregroundColor(.white), 100, 100, "3c_kilit_kible")
     ciz(AyetView(aile: .systemMedium, e: e), 338, 158, "4_ayet_orta")
     ciz(AyetView(aile: .systemLarge, e: e), 338, 354, "5_ayet_buyuk")
     ciz(EsmaView(e: e), 158, 158, "6_esma")
