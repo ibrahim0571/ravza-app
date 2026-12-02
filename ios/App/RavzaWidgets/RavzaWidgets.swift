@@ -97,6 +97,7 @@ let SOZ: [String: [String]] = [
     "yatsi": ["Yatsı", "Isha", "العشاء", "Ischa", "Isha", "Isha", "Isha", "Иша", "Îşa", "イシャー", "宵礼"],
     "kaldi": ["kaldı", "left", "متبقٍ", "übrig", "restant", "mancano", "resterend", "осталось", "maye", "あと", "剩余"],
     // 1 Ara (İbrahim: "kerahat vakti görünsün"): widget kerahat rozeti. Ravza src/lib/kerahat.ts ile aynı kural (doğuş+45, öğle-10, akşam-45).
+    "kilinabilir": ["Namaz kılınabilir", "Prayer can be performed", "يمكن أداء الصلاة", "Gebet möglich", "Prière possible", "Si può pregare", "Gebed mogelijk", "Можно совершать намаз", "Nimêj dikare were kirin", "礼拝できます", "可以礼拜"],
     "kerahat": ["Kerahat", "Makruh time", "وقت الكراهة", "Makruh-Zeit", "Temps makruh", "Tempo makruh", "Makruh-tijd", "Время макрух", "Kerahet", "マクルーフの時間", "Makruh 时间"],
     "dk": ["%d dk", "%d min", "%d د", "%d Min", "%d min", "%d min", "%d min", "%d мин", "%d deq", "%d分", "%d分钟"],
     "ayet": ["Günün Âyeti", "Verse of the Day", "آية اليوم", "Vers des Tages", "Verset du jour", "Versetto del giorno", "Vers van de dag", "Аят дня", "Ayeta rojê", "今日の一節", "今日经文"],
@@ -472,18 +473,29 @@ struct VakitPanelView: View {
             } else {
                 sayac.frame(maxWidth: .infinity, alignment: .leading)
             }
-            if let kb = e.v.kerahatBitis(e.date) {
-                // 1 Ara: kerahat rozeti (rakipler: Ezan Vakti Pro, Tevazu, Namaz Vakitleri "kerahat uyarısı"). Kalan dk sayacı canlı (Text .timer).
-                HStack(spacing: 4) {
+            // 2 Ara (İbrahim 11:17 + "Tamam" 11:20, görsel onaylı): "Öğle · 13:04" satırı HEP görünür, aynı satırın sağında durum hapı:
+            // normalde yeşil "✓ Namaz kılınabilir", kerahatte kırmızı "⚠ Kerahat · 12:54–13:04 · mm:ss" (bitince kendiliğinden yeşile döner).
+            HStack(spacing: 6) {
+                Text("\(L(VAKIT_AD[i])) · \(saatYaz(hedef))").font(.system(size: 10.5, weight: .medium)).foregroundColor(.rzKrem.opacity(0.75)).lineLimit(1)
+                Spacer(minLength: 4)
+                if aile != .systemSmall && !e.v.bos {
+                    if let kb = e.v.kerahatBitis(e.date), let kbas = e.v.kerahatlar.first(where: { $0.1 == kb })?.0 {
+                        (Text("⚠ " + L("kerahat") + " · \(saatYaz(kbas))–\(saatYaz(kb)) · ") + Text(kb, style: .timer))
+                            .font(.system(size: 10.5, weight: .bold).monospacedDigit()).foregroundColor(Color(red: 1, green: 0.70, blue: 0.66))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .padding(.horizontal, 8).padding(.vertical, 2)
+                            .background(Capsule().fill(Color(red: 0.75, green: 0.29, blue: 0.18).opacity(0.35)))
+                            .overlay(Capsule().stroke(Color(red: 0.94, green: 0.45, blue: 0.36).opacity(0.6), lineWidth: 0.8))
+                    } else {
+                        Text("✓ " + L("kilinabilir")).font(.system(size: 10.5, weight: .bold)).foregroundColor(Color(red: 0.56, green: 0.94, blue: 0.76))
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                            .padding(.horizontal, 8).padding(.vertical, 2)
+                            .background(Capsule().fill(Color(red: 0.18, green: 0.63, blue: 0.43).opacity(0.22)))
+                            .overlay(Capsule().stroke(Color(red: 0.56, green: 0.94, blue: 0.76).opacity(0.45), lineWidth: 0.8))
+                    }
+                } else if e.v.kerahatBitis(e.date) != nil {
                     Circle().fill(Color(red: 0.94, green: 0.45, blue: 0.36)).frame(width: 6, height: 6)
-                    (Text(L("kerahat") + " · ") + Text(kb, style: .timer)).font(.system(size: 10.5, weight: .bold)).foregroundColor(Color(red: 1, green: 0.82, blue: 0.76))
-                        .multilineTextAlignment(.leading).lineLimit(1).minimumScaleFactor(0.7)
                 }
-                .padding(.horizontal, 7).padding(.vertical, 2)
-                .background(Capsule().fill(Color(red: 0.75, green: 0.29, blue: 0.18).opacity(0.35)))
-                .overlay(Capsule().stroke(Color(red: 0.94, green: 0.45, blue: 0.36).opacity(0.6), lineWidth: 0.8))
-            } else {
-                Text("\(L(VAKIT_AD[i])) · \(saatYaz(hedef))").font(.system(size: 10.5, weight: .medium)).foregroundColor(.rzKrem.opacity(0.75))
             }
             if aile != .systemSmall && !e.v.bos {
                 Spacer(minLength: 2)
