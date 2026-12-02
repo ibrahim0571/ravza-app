@@ -156,6 +156,9 @@ let SOZ: [String: [String]] = [
     "y_son": ["Son eşitleme", "Last sync", "آخر مزامنة", "Zuletzt synchronisiert", "Dernière synchro", "Ultima sincronizzazione", "Laatste sync", "Последняя синхр.", "Hevdemkirina dawî", "最終同期", "最近同步"],
     "hatim_ac": ["Hatim ilerlemen", "Your khatm progress", "تقدّم ختمتك", "Dein Khatm-Fortschritt", "Progression du khatm", "Progresso del khatm", "Je khatm-voortgang", "Прогресс хатма", "Pêşketina xetmê", "ハトムの進み具合", "通读进度"],
     "hatim_yok": ["Aktif hatmin yok. Ravza'da bir hatim başlat.", "No active khatm. Start one in Ravza.", "لا توجد ختمة نشطة، ابدأ واحدة في روضة.", "Kein aktives Khatm. Starte eines in Ravza.", "Aucun khatm actif. Commencez-en un dans Ravza.", "Nessun khatm attivo. Iniziane uno in Ravza.", "Geen actieve khatm. Start er een in Ravza.", "Нет активного хатма. Начните в Ravza.", "Xetma çalak tune. Di Ravza de dest pê bike.", "進行中のハトムはありません", "暂无进行中的通读"],
+    "tum_vakit_ac": ["Kilit ekranında günün 5 vakti", "All 5 prayer times on the lock screen", "أوقات الصلوات الخمس على شاشة القفل", "Alle 5 Gebetszeiten auf dem Sperrbildschirm", "Les 5 prières sur l'écran verrouillé", "Le 5 preghiere sulla schermata di blocco", "Alle 5 gebedstijden op het vergrendelscherm", "Все 5 намазов на экране блокировки", "5 demên nimêjê li ser ekrana kilîtkirî", "ロック画面に1日5回の礼拝時刻", "锁屏显示五次礼拜时间"],
+    "kible_kisa": ["Kıble", "Qibla", "القبلة", "Qibla", "Qibla", "Qibla", "Qibla", "Кибла", "Qible", "キブラ", "朝向"],
+    "kible_kilit_ac": ["Kilit ekranından kıble pusulasını aç", "Open the Qibla compass from the lock screen", "افتح بوصلة القبلة من شاشة القفل", "Qibla-Kompass vom Sperrbildschirm öffnen", "Ouvrir la boussole Qibla depuis l'écran verrouillé", "Apri la bussola Qibla dalla schermata di blocco", "Open het Qibla-kompas vanaf het vergrendelscherm", "Открыть компас киблы с экрана блокировки", "Ji ekrana kilîtkirî pûsla qibleyê veke", "ロック画面からキブラコンパスを開く", "从锁屏打开朝向指南针"],
     "kilit": ["Kilit ekranı vakti", "Lock screen prayer", "وقت شاشة القفل", "Sperrbildschirm-Gebet", "Prière écran verrouillé", "Preghiera schermata blocco", "Gebed op vergrendelscherm", "Намаз на экране блокировки", "Nimêja ekrana kilîtkirî", "ロック画面の礼拝", "锁屏礼拜"],
 ]
 func L(_ k: String) -> String {
@@ -593,6 +596,65 @@ struct VakitHalka: Widget {
         StaticConfiguration(kind: "RavzaVakitHalka", provider: RzProvider()) { HalkaView(e: $0) }
             .configurationDisplayName(L("vakit")).description(L("kilit"))
             .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+// MARK: - 2b · 2 Ara (#9207, İbrahim "kilit ekranında diğer uygulamalarda olan ezan vs yok mu"; rakip Muslim Pro "All Prayer Times",
+// Pillars, Athan Pro): kilit ekranında GÜNÜN 5 VAKTİ (dikdörtgen: iki sütun, sıradaki kalın) + Kıble kısayolu (yuvarlak).
+struct TumVakitView: View {
+    let e: RzEntry
+    var body: some View {
+        let (si, _, _) = e.v.siradaki(e.date)
+        let sira = [0, 2, 3, 4, 5]   // güneş kilit ekranında sığmaz, Diyanet'teki 5 namaz vakti
+        if e.v.bos {
+            Text(L("vakit")).font(.system(size: 13, weight: .semibold)).widgetURL(URL(string: SITE + "/ezan-vakti"))
+        } else {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(sira.prefix(3), id: \.self) { i in satir(i, si) }
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(sira.suffix(2), id: \.self) { i in satir(i, si) }
+                    if let kb = e.v.kerahatBitis(e.date) { (Text("⚠ ") + Text(kb, style: .timer)).font(.system(size: 11, weight: .bold).monospacedDigit()) }
+                }
+            }
+            .widgetURL(URL(string: SITE + "/ezan-vakti"))
+        }
+    }
+    @ViewBuilder func satir(_ i: Int, _ si: Int) -> some View {
+        HStack(spacing: 3) {
+            Text(String(L(VAKIT_AD[i]).prefix(5))).lineLimit(1)
+            Text(saatYaz(e.v.saat[i])).monospacedDigit()
+        }
+        .font(.system(size: 12, weight: i == si ? .heavy : .regular))
+        .opacity(i == si ? 1 : 0.8)
+    }
+}
+struct TumVakitler: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaTumVakitler", provider: RzProvider()) { TumVakitView(e: $0) }
+            .configurationDisplayName(L("vakit")).description(L("tum_vakit_ac"))
+            .supportedFamilies([.accessoryRectangular])
+    }
+}
+struct KibleKisayolView: View {
+    let e: RzEntry
+    var body: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            VStack(spacing: 0) {
+                Image(systemName: "location.north.line.fill").font(.system(size: 18, weight: .semibold))
+                Text(L("kible_kisa")).font(.system(size: 9, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.6)
+            }
+        }
+        .widgetURL(URL(string: SITE + "/kible"))
+    }
+}
+struct KibleKisayol: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaKibleKilit", provider: RzProvider()) { KibleKisayolView(e: $0) }
+            .configurationDisplayName(L("kible_kisa")).description(L("kible_kilit_ac"))
+            .supportedFamilies([.accessoryCircular])
     }
 }
 
@@ -1472,6 +1534,8 @@ struct RavzaWidgetPaketi: WidgetBundle {
         Esma()
         Hicri()
         DiniGunWidget()
+        TumVakitler()
+        KibleKisayol()
         Cuma()
         Kampanya()
         if #available(iOSApplicationExtension 17.0, *) { Zikirmatik() }
