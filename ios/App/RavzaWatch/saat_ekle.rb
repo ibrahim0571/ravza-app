@@ -113,7 +113,8 @@ kbf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 watch_app.add_dependency(komp)
 
 watch_gom = app.new_copy_files_build_phase('Embed Watch Content')
-watch_gom.symbol_dst_subfolder_spec = :products
+# xcodeproj gem'de :products sembolü yok; Xcode'un "Products Directory" değeri '16' (Embed Watch Content standardı).
+watch_gom.dst_subfolder_spec = '16'
 watch_gom.dst_path = '$(CONTENTS_FOLDER_PATH)/Watch'
 wbf = watch_gom.add_file_reference(watch_app.product_reference, true)
 wbf.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
