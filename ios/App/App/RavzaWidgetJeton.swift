@@ -160,5 +160,6 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
 class RavzaKopruVC: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(RavzaWidgetJeton())
+        bridge?.registerPluginInstance(SaatKopruPlugin())   // 5 Ara: Apple Watch jeton köprüsü (WatchConnectivity)
     }
 }
