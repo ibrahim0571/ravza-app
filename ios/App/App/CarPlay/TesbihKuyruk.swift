@@ -8,10 +8,12 @@ final class TesbihKuyruk {
     private struct BekleyenPaket: Codable {
         let adet: Int
         let requestId: String
+        var zikirId: String? = nil   // 5 Ara: zikir seçimi (eski kayıtlarda yok → "genel")
 
         enum CodingKeys: String, CodingKey {
             case adet
             case requestId = "request_id"
+            case zikirId = "zikir_id"
         }
     }
 
@@ -35,6 +37,35 @@ final class TesbihKuyruk {
     private let tarihAnahtari = "ravza.carplay.tesbih.tarih"
     private let kuyrukAnahtari = "ravza.carplay.tesbih.kuyruk"
     private let bekleyenAnahtari = "ravza.carplay.tesbih.bekleyen"
+    private let zikirAnahtari = "ravza.carplay.zikir"
+
+    /// 5 Ara (#10109, İbrahim: "arabada hangi düğmeye basacak, ne zikri çekecek"): sitedeki sayaçlarla aynı kimlikler, sitedeki yazım.
+    static let zikirler: [(id: String, tr: String, en: String)] = [
+        ("subhanallah", "Sübhânallâh", "Subhanallah"),
+        ("elhamdulillah", "Elhamdülillâh", "Alhamdulillah"),
+        ("allahu-ekber", "Allâhu Ekber", "Allahu Akbar"),
+        ("tehlil", "Lâ ilâhe illâllah", "La ilaha illallah"),
+        ("istigfar", "Estağfirullah", "Astaghfirullah"),
+        ("salavat-kadiri", "Salavat", "Salawat"),
+        ("besmele", "Besmele", "Bismillah"),
+    ]
+    var zikirSira: Int {
+        let i = defaults.integer(forKey: zikirAnahtari)
+        return (0..<Self.zikirler.count).contains(i) ? i : 0
+    }
+    var zikirAdi: String {
+        let z = Self.zikirler[zikirSira]
+        return (Locale.preferredLanguages.first ?? "tr").hasPrefix("tr") ? z.tr : z.en
+    }
+    /// Bugün seçili zikirden kaç tane çekildi (Now Playing düğmesinin göstereceği sayı)
+    var bugunSayi: Int { defaults.integer(forKey: bugunAnahtari + "." + Self.zikirler[zikirSira].id) }
+    func zikirDegistir() {
+        islemKuyrugu.sync { [weak self] in
+            guard let self = self else { return }
+            // Seçili zikrin kuyruğu önce gönderilir (paket zikir kimliğini taşır, karışmaz)
+            self.defaults.set((self.zikirSira + 1) % Self.zikirler.count, forKey: self.zikirAnahtari)
+        }
+    }
 
     private let erisimGrubu = "ZU23KJAUGH.com.ibrahimaktas.ravza.paylasim"
     private let anahtarHesap = "ravza.widget.jeton"
@@ -72,22 +103,28 @@ final class TesbihKuyruk {
         agIzleyici.cancel()
     }
 
-    func arti1() {
+    func arti1(_ tamam: ((Int) -> Void)? = nil) {
         islemKuyrugu.async { [weak self] in
             guard let self = self else { return }
 
             let bugunTarih = Self.tarihBicimlendirici.string(from: Date())
             let kayitliTarih = self.defaults.string(forKey: self.tarihAnahtari)
+            let zikirBugun = self.bugunAnahtari + "." + Self.zikirler[self.zikirSira].id
             if kayitliTarih != bugunTarih {
                 self.defaults.set(bugunTarih, forKey: self.tarihAnahtari)
+                for z in Self.zikirler { self.defaults.removeObject(forKey: self.bugunAnahtari + "." + z.id) }
                 self.defaults.set(1, forKey: self.bugunAnahtari)
+                self.defaults.set(1, forKey: zikirBugun)
             } else {
                 let mevcutBugun = self.defaults.integer(forKey: self.bugunAnahtari)
                 self.defaults.set(mevcutBugun + 1, forKey: self.bugunAnahtari)
+                self.defaults.set(self.defaults.integer(forKey: zikirBugun) + 1, forKey: zikirBugun)
             }
 
-            let mevcutKuyruk = self.defaults.integer(forKey: self.kuyrukAnahtari)
-            self.defaults.set(mevcutKuyruk + 1, forKey: self.kuyrukAnahtari)
+            let zikirKuyruk = self.kuyrukAnahtari + "." + Self.zikirler[self.zikirSira].id
+            self.defaults.set(self.defaults.integer(forKey: zikirKuyruk) + 1, forKey: zikirKuyruk)
+            let yeniSayi = self.defaults.integer(forKey: zikirBugun)
+            if let tamam = tamam { DispatchQueue.main.async { tamam(yeniSayi) } }
 
             self.kuyrukIcindeGonder()
         }
@@ -102,12 +139,21 @@ final class TesbihKuyruk {
     private func kuyrukIcindeGonder() {
         guard !gonderiliyor else { return }
 
-        let kuyruk = defaults.integer(forKey: kuyrukAnahtari)
         var paket = bekleyenPaketiOku()
 
         if paket == nil {
-            guard kuyruk > 0 else { return }
-            let yeniPaket = BekleyenPaket(adet: min(kuyruk, 100), requestId: UUID().uuidString)
+            // Kuyruğu dolu ilk zikri seç (eski tek kuyruk "genel" de boşaltılır)
+            var secilen: (anahtar: String, id: String)? = nil
+            if defaults.integer(forKey: kuyrukAnahtari) > 0 { secilen = (kuyrukAnahtari, "genel") }
+            else {
+                for z in Self.zikirler where defaults.integer(forKey: kuyrukAnahtari + "." + z.id) > 0 {
+                    secilen = (kuyrukAnahtari + "." + z.id, z.id); break
+                }
+            }
+            guard let s = secilen else { return }
+            let kuyruk = defaults.integer(forKey: s.anahtar)
+            let yeniPaket = BekleyenPaket(adet: min(kuyruk, 100), requestId: UUID().uuidString, zikirId: s.id)
+            defaults.set(kuyruk - yeniPaket.adet, forKey: s.anahtar)
             bekleyenPaketiKaydet(yeniPaket)
             paket = yeniPaket
         }
@@ -121,12 +167,13 @@ final class TesbihKuyruk {
             return
         }
 
+        let pz = gonderilecek.zikirId ?? "genel"
         let govde = SaatTesbihIstek(
             adet: gonderilecek.adet,
             requestId: gonderilecek.requestId,
             cihaz: "watchos",
-            zikirId: "genel",
-            zikirAd: "Zikir"
+            zikirId: pz,
+            zikirAd: Self.zikirler.first(where: { $0.id == pz })?.tr ?? "Zikir"
         )
 
         guard let govdeVerisi = try? JSONEncoder().encode(govde) else {
@@ -152,14 +199,10 @@ final class TesbihKuyruk {
                     return
                 }
 
-                let guncelKuyruk = self.defaults.integer(forKey: self.kuyrukAnahtari)
-                let kalan = max(0, guncelKuyruk - gonderilecek.adet)
-                self.defaults.set(kalan, forKey: self.kuyrukAnahtari)
+                // Kuyruktan düşüm paket oluşturulurken yapıldı (zikir başına kuyruk); burada yalnız bekleyen paket temizlenir.
                 self.bekleyenPaketiKaydet(nil)
-
-                if kalan > 0 {
-                    self.kuyrukIcindeGonder()
-                }
+                // Başka zikir kuyruğunda bekleyen varsa devam
+                self.kuyrukIcindeGonder()
             }
         }.resume()
     }

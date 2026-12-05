@@ -1,5 +1,7 @@
 import UIKit
 import CarPlay
+import MediaPlayer
+import AudioToolbox
 
 class RavzaCarPlaySahne: UIResponder, CPTemplateApplicationSceneDelegate {
     private var arayuzDenetleyicisi: CPInterfaceController?
@@ -54,17 +56,37 @@ class RavzaCarPlaySahne: UIResponder, CPTemplateApplicationSceneDelegate {
 
     private func nowPlayingSablonunuYapilandir() {
         let nowPlaying = CPNowPlayingTemplate.shared
+        // 5 Ara (#10109): "+" seçili zikri sayar, "↻" zikri değiştirir (Sübhânallâh → Elhamdülillâh → …). Sürüş güvenliği: yalnız iki büyük düğme.
         let tesbihDugmesi = CPNowPlayingImageButton(
             image: UIImage(systemName: "plus.circle")!
-        ) { _ in
-            TesbihKuyruk.shared.arti1()
+        ) { [weak self] _ in
+            TesbihKuyruk.shared.arti1 { yeni in
+                if yeni % 33 == 0 { AudioServicesPlaySystemSound(1057) }   // 33'te kısa ses: ekrana bakmadan
+                self?.zikirBasliginiGuncelle()
+            }
+        }
+        let zikirDugmesi = CPNowPlayingImageButton(
+            image: UIImage(systemName: "arrow.triangle.2.circlepath")!
+        ) { [weak self] _ in
+            TesbihKuyruk.shared.zikirDegistir()
+            self?.zikirBasliginiGuncelle()
         }
         let hizDugmesi = CPNowPlayingPlaybackRateButton { _ in
             KuranCalar.shared.hizDegistir()
         }
-        nowPlaying.updateNowPlayingButtons([tesbihDugmesi, hizDugmesi])
+        nowPlaying.updateNowPlayingButtons([tesbihDugmesi, zikirDugmesi, hizDugmesi])
         nowPlaying.isUpNextButtonEnabled = false
         nowPlaying.isAlbumArtistButtonEnabled = false
+        zikirBasliginiGuncelle()
+    }
+
+    /// Seçili zikir ve bugünkü sayısı Now Playing'de görünür (MPNowPlayingInfo albüm alanı).
+    private func zikirBasliginiGuncelle() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            var bilgi = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+            bilgi[MPMediaItemPropertyAlbumTitle] = "📿 \(TesbihKuyruk.shared.zikirAdi) · \(TesbihKuyruk.shared.bugunSayi)"
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = bilgi
+        }
     }
 
     private func surelerSekmesiOlustur() -> CPListTemplate {
