@@ -34,7 +34,8 @@ komp_dizin = File.join(watch_kok, 'RavzaWatchKomplikasyon')
 watch_rel = rel.call(watch_dizin)
 komp_rel = rel.call(komp_dizin)
 
-watch_app = proj.new_target(:watch2_app, 'RavzaWatch', :watchos, '10.0')
+# 5 Ara: watchapp2 (eski WatchKit uzantılı tür) Xcode 26'da iOS platformunda çözülemiyor → modern tek hedefli watchOS uygulaması
+watch_app = proj.new_target(:application, 'RavzaWatch', :watchos, '10.0')
 watch_grup = proj.main_group.find_subpath('RavzaWatch', true)
 watch_grup.set_source_tree('<group>')
 watch_grup.set_path(watch_rel)
