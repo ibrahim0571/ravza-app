@@ -73,6 +73,7 @@ jobs:
           ruby App/ses_ekle.rb
           ruby RavzaWidgets/aktivite_ekle.rb
           ruby App/saat_kopru_ekle.rb
+          ruby App/CarPlay/carplay_ekle.rb   # 5 Ara: CarPlay ses sahnesi (yetki yalnız CARPLAY_IZIN=evet)
 
       - name: Apple Watch hedefi ekle (RavzaWatch + komplikasyon, 5 Ara)
         if: github.event.inputs.saat == 'evet'
