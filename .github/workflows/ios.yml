@@ -15,7 +15,7 @@ on:
         options: [imzasiz, imzali]
   push:
     branches: [main]
-    paths: ['ios/**', 'capacitor.config.json', 'package.json', '.github/workflows/ios.yml']
+    paths: ['ios/**', 'yama/**', 'capacitor.config.json', 'package.json', '.github/workflows/ios.yml']
 
 jobs:
   build:
