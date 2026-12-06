@@ -13,6 +13,9 @@ class DeviceManager: NSObject, CBCentralManagerDelegate {
     typealias StateReceiver = (_ enabled: Bool) -> Void
     typealias ScanResultCallback = (_ peripheral: CBPeripheral, _ advertisementData: [String: Any], _ rssi: NSNumber) -> Void
 
+    private static var paylasilanMerkez: CBCentralManager?
+    private var geriYuklenenler = [CBPeripheral]()
+
     private var centralManager: CBCentralManager!
     private let viewController: UIViewController?
     private var displayStrings: [String: String]!
@@ -38,11 +41,28 @@ class DeviceManager: NSObject, CBCentralManagerDelegate {
         super.init()
         self.displayStrings = displayStrings
         self.callbackMap["initialize"] = callback
-        self.centralManager = CBCentralManager(delegate: self, queue: DispatchQueue.main)
+        if let merkez = DeviceManager.paylasilanMerkez {
+            merkez.delegate = self
+            self.centralManager = merkez
+        } else {
+            let merkez = CBCentralManager(delegate: self, queue: DispatchQueue.main, options: [CBCentralManagerOptionRestoreIdentifierKey: "com.ibrahimaktas.ravza.ble"])
+            DeviceManager.paylasilanMerkez = merkez
+            self.centralManager = merkez
+        }
+        if self.centralManager.state != .unknown { self.centralManagerDidUpdateState(self.centralManager) }
     }
 
     func setDisplayStrings(_ displayStrings: [String: String]) {
         self.displayStrings = displayStrings
+    }
+
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        if let peripherals = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] {
+            for p in peripherals {
+                self.discoveredPeripherals[p.identifier.uuidString] = p
+                self.geriYuklenenler.append(p)
+            }
+        }
     }
 
     // initialize
@@ -52,6 +72,12 @@ class DeviceManager: NSObject, CBCentralManagerDelegate {
         case .poweredOn:
             self.resolve(initializeKey, "BLE powered on")
             self.emitState(enabled: true)
+            for p in self.geriYuklenenler {
+                if p.state != .connected && p.state != .connecting {
+                    central.connect(p, options: nil)
+                }
+            }
+            self.geriYuklenenler.removeAll()
         case .poweredOff:
             self.stopScan()
             self.resolve(initializeKey, "BLE powered off")
