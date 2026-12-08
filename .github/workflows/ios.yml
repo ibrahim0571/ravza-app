@@ -19,7 +19,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: xcode-27  # ITMS-90725: Nisan 2027den itibaren iOS 27 SDK zorunlu (8 Ara 2026)
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -28,9 +28,9 @@ jobs:
         run: |
           echo "--- Kurulu Xcode surumleri ---"
           ls /Applications | grep -i "^Xcode" || true
-          # Apple: iOS 26 SDK ZORUNLU (17.5 ile yukleme REDDEDILIYOR)
+          # Apple: Nisan 2027den itibaren iOS 27 SDK ZORUNLU (ITMS-90725) (17.5 ile yukleme REDDEDILIYOR)
           # En yuksek surumu sec
-          EN_YENI=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          EN_YENI=/Applications/Xcode.app
           echo "Secilen: $EN_YENI"
           sudo xcode-select -s "$EN_YENI/Contents/Developer"
           xcodebuild -version
