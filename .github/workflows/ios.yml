@@ -213,10 +213,15 @@ jobs:
           chmod 600 ~/private_keys/AuthKey_$KEY_ID.p8
           IPA=$(ls ios/App/build/ipa/*.ipa | head -1)
           echo "Yuklenecek: $IPA"
-          xcrun altool --validate-app -f "$IPA" -t ios \
-            --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
-          xcrun altool --upload-app -f "$IPA" -t ios \
-            --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+          # 8 Ara 2026: altool Apple 500 hatasında da 0 ile çıkıyordu ("tamamlandi" yazıp build hiç gelmedi).
+          # Çıktıda ERROR / UPLOAD FAILED varsa 4 kez tekrar (artan bekleme), hepsi düşerse adım HATA verir.
+          OK=0
+          for i in 1 2 3 4; do
+            xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$KEY_ID" --apiIssuer "$ISSUER" 2>&1 | tee altool.log || true
+            if grep -q -E "UPLOAD SUCCEEDED|No errors uploading" altool.log && ! grep -q -E "ERROR:|UPLOAD FAILED" altool.log; then OK=1; break; fi
+            echo "altool deneme $i basarisiz, bekleniyor"; sleep $((i*60))
+          done
+          [ "$OK" = 1 ] || { echo "TestFlight yuklemesi BASARISIZ"; exit 1; }
           echo "TestFlight yuklemesi tamamlandi"
 
       - name: IPA'yi ciktiya ekle (imzali)
