@@ -1,0 +1,27 @@
+name: Sanal Yuzuk iOS (derle + test)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['araclar/sanal-yuzuk-ios/**', '.github/workflows/sanal-yuzuk-ios.yml']
+jobs:
+  derle:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: araclar/sanal-yuzuk-ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer; xcodebuild -version
+      - name: XcodeGen
+        run: brew install xcodegen >/dev/null 2>&1 || true; xcodegen generate
+      - name: Simulator sec
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import sys,json;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']][-1])")
+          echo "udid=$UDID" >> $GITHUB_OUTPUT
+      - name: Derle + test (simulator, imzasiz)
+        run: |
+          set -o pipefail
+          xcodebuild -project SanalYuzuk.xcodeproj -scheme SanalYuzuk -destination "id=${{ steps.sim.outputs.udid }}" CODE_SIGNING_ALLOWED=NO test | tail -60
