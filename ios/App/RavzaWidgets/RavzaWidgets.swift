@@ -422,7 +422,9 @@ struct RzProvider: TimelineProvider {
     }
     func ornekVakit() -> Vakitler {
         var v = Vakitler(); let b = Calendar.current.startOfDay(for: Date())
-        v.saat = [6 * 60 + 4, 7 * 60 + 30, 12 * 60 + 53, 15 * 60 + 39, 18 * 60 + 6, 19 * 60 + 27].map { b.addingTimeInterval(Double($0) * 60) }
+        // 8 Ara: Xcode 27 derleyicisi bu diziyi "makul sürede tip denetleyemiyor" (ITMS-90725 geçişi); açık tip + ayrı adım
+        let dakikalar: [Int] = [364, 450, 773, 939, 1086, 1167]   // 06:04 07:30 12:53 15:39 18:06 19:27
+        v.saat = dakikalar.map { (dk: Int) -> Date in b.addingTimeInterval(Double(dk) * 60.0) }
         v.yarinImsak = v.saat[0].addingTimeInterval(86400)
         v.hicriGun = "22"; v.hicriAy = DIL == "tr" ? "Cemaziyelevvel" : "Jumada al-Ula"; v.hicriAyAr = "جُمادى الأولى"; v.hicriYil = "1448"; v.hicriAyNo = 5
         return v
