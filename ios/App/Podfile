@@ -29,4 +29,12 @@ end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+  # Xcode 27 (iOS 27 SDK, Nisan 2027 zorunlu) 15.0 altını desteklemiyor: podspec'i 13.0 olan pod'lar 15.0'a çekilir (8 Ara 2026)
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 15.0
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
+  end
 end
