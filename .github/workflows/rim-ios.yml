@@ -21,7 +21,12 @@ jobs:
       - run: bash scripts/ios_hazirla.sh ${{ github.event.inputs.surum }} ${{ github.run_number }} ${{ github.event.inputs.hedef }}
       - name: CocoaPods
         working-directory: ios/App
-        run: pod install
+        run: |
+          # Xcode 27+: en düşük iOS 15 (13.0 hedefi derlemeyi kırıyor, 10 Ara)
+          sed -i '' -E "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" Podfile || true
+          pod install
+          find . -name project.pbxproj -not -path './build/*' -exec sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = (1[0-4]|[0-9])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' {} +
+          grep -h -o 'IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*' Pods/Pods.xcodeproj/project.pbxproj | sort | uniq -c
       - name: Sertifika + profil
         env:
           P12: ${{ secrets.IOS_P12_BASE64 }}
