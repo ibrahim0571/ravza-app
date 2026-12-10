@@ -9,6 +9,7 @@ import SwiftUI
 import AVKit
 import AVFoundation
 import MediaPlayer
+import Combine
 
 // MARK: - Tema (Ravza Pano ile aynı dil)
 
