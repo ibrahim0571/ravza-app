@@ -326,7 +326,7 @@ enum Dil {
     /// tvOS'ta desteklenen yerel ayarların birinci kodu tercih edilir.
     static var kod: String {
         // 1) Kullanıcının desteklenen tercih listesine göre.
-        if let tercih = Locale.current.language.preferredLanguages.first(where: { dilVar($0) }) {
+        if let tercih = Locale.preferredLanguages.first(where: { dilVar($0) }) {
             return dilKisalt(tercih)
         }
         // 2) Yerel ayarın kendi dil kodu.
