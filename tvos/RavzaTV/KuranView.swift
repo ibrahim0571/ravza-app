@@ -110,7 +110,7 @@ struct KuranView: View {
                                 .monospacedDigit().frame(width: 40)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(s.isim).font(.system(size: 30)).foregroundColor(.white)
-                                Text("\(s.ayetSayisi) \(Dil.t("ayet_sayisi"))").font(.subheadline).foregroundColor(.white.opacity(0.6))
+                                Text(String(format: Dil.t("ayet_sayisi"), s.ayetSayisi)).font(.subheadline).foregroundColor(.white.opacity(0.6))
                             }
                             Spacer()
                             Text(s.isimArapca).font(.system(size: 36)).foregroundColor(.ravzaAltin)
@@ -129,7 +129,7 @@ struct KuranView: View {
     // Sağ: çalıyor kartı
     private var playCard: some View {
         VStack(spacing: 28) {
-            Text(Dil.t("simdi_caliyor")).font(.headline).foregroundColor(.ravzaCam)
+            Text(Dil.t("simdi_caliyor")).font(.headline).foregroundColor(.ravzaAltin)
             Text(oynatici.calan?.isim ?? "—").font(.system(size: 74, design: .serif)).foregroundColor(.white)
             Text(oynatici.calan?.isimArapca ?? "").font(.system(size: 48)).foregroundColor(.ravzaAltin)
             oynatButton

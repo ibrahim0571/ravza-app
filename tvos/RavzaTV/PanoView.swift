@@ -159,6 +159,8 @@ struct PanoView: View {
         }
         .lineLimit(1)
         .fixedSize()
+        // Saat her dilde soldan sağa (Arapça/Urduca'da ayna olmasın)
+        .environment(\.layoutDirection, .leftToRight)
     }
 
     // MARK: - Sıradaki vakit
