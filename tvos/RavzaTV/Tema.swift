@@ -47,6 +47,16 @@ private struct RavzaOdakEtiket: View {
     }
 }
 
+/// Hicri ay adları (Türkçe takvim adları; diğer dillerde API'nin Latin adı)
+enum HicriAy {
+    private static let tr = ["Muharrem", "Safer", "Rebiülevvel", "Rebiülahir", "Cemaziyelevvel", "Cemaziyelahir",
+                             "Recep", "Şaban", "Ramazan", "Şevval", "Zilkade", "Zilhicce"]
+    static func ad(_ no: Int, yedek: String) -> String {
+        guard Dil.kod == "tr", (1...12).contains(no) else { return yedek }
+        return tr[no - 1]
+    }
+}
+
 /// Resmî canlı yayın kanalları (Suudi Yayın Kurumu, HLS)
 enum Kanal: String, CaseIterable, Identifiable, Hashable {
     case mekke, medine

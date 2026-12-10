@@ -274,7 +274,7 @@ struct PanoView: View {
     private func hicriMetin(_ cev: NamazCevap) -> String {
         let h = cev.date.hijri
         // Ay adını dilde çevir, yoksa API'deki "en" adını kullan.
-        let ayAd = Dil.hicriAyAd(h.month.en)
+        let ayAd = Dil.rtl ? h.month.ar : HicriAy.ad(h.month.number, yedek: h.month.en)
         return "\(h.day) \(ayAd) \(h.year)"
     }
 

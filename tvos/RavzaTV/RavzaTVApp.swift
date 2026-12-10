@@ -45,19 +45,19 @@ private struct AnaEkran: View {
         TabView {
             PanoView()
                 .tabItem {
-                    Label(Dil.get("sekme.pano"), systemImage: "clock")
+                    Label(Dil.t("sekme_pano"), systemImage: "clock")
                 }
                 .tag(Tab.pano)
 
             CanliView()
                 .tabItem {
-                    Label(Dil.get("sekme.canli"), systemImage: "play.tv")
+                    Label(Dil.t("sekme_canli"), systemImage: "play.tv")
                 }
                 .tag(Tab.canli)
 
             KuranView()
                 .tabItem {
-                    Label(Dil.get("sekme.kuran"), systemImage: "book.pages")
+                    Label(Dil.t("sekme_kuran"), systemImage: "book.pages")
                 }
                 .tag(Tab.kuran)
         }
