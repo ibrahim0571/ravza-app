@@ -1361,6 +1361,39 @@ struct ZikirSayIntent: AppIntent {
     }
 }
 struct ZmEntry: TimelineEntry { let date: Date; let id: String; let ad: String; let ar: String; let benim: Int; let toplam: Int; let hedef: Int; let giris: Bool }
+
+// MARK: - Siri / Kısayollar: "Ravza'da zikir ekle" (10 Ara 2026, K486 #10142)
+// Kullanıcı sesle ya da Kısayollar'dan kampanya + adet söyler; adet cihaz kuyruğuna eklenir, hemen sunucuya gider
+// (aynı ZikirKuyruk: request_id ile çift sayım yok, günlük kota sunucuda). Telefon kilitliyken de çalışır.
+@available(iOSApplicationExtension 17.0, *)
+struct SesliZikirEkle: AppIntent {
+    static var title: LocalizedStringResource = "Zikir ekle"
+    static var description = IntentDescription("Seçtiğiniz kampanyaya zikir sayısı ekler.")
+    static var openAppWhenRun: Bool = false
+    @Parameter(title: "Kampanya") var kampanya: KampanyaSecim?
+    @Parameter(title: "Adet", default: 33, inclusiveRange: (1, 1000)) var adet: Int
+    static var parameterSummary: some ParameterSummary { Summary("\(\.$kampanya) kampanyasına \(\.$adet) zikir ekle") }
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard RzJeton.oku() != nil else { return .result(dialog: "Önce Ravza uygulamasında giriş yapın.") }
+        var k = kampanya
+        if k == nil { k = await KampanyaSorgu().defaultResult() }
+        guard let sec = k else { return .result(dialog: "Aktif kampanya bulunamadı.") }
+        let n = max(1, min(1000, adet))
+        ZikirKuyruk.ekle(sec.id, n)
+        await ZikirKuyruk.gonder(sec.id)
+        WidgetCenter.shared.reloadTimelines(ofKind: "RavzaZikirmatik")
+        let kalan = ZikirKuyruk.bekleyen(sec.id)
+        return .result(dialog: kalan == 0 ? "\(sec.ad): \(n) zikir eklendi. Allah kabul etsin." : "\(sec.ad): \(n) zikir kaydedildi, internet gelince gönderilecek.")
+    }
+}
+@available(iOSApplicationExtension 17.0, *)
+struct RavzaKisayollar: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: SesliZikirEkle(),
+                    phrases: ["\(.applicationName) zikir ekle", "\(.applicationName)'da zikir ekle", "Add dhikr in \(.applicationName)", "\(.applicationName) tesbih ekle"],
+                    shortTitle: "Zikir ekle", systemImageName: "circle.dotted")
+    }
+}
 @available(iOSApplicationExtension 17.0, *)
 struct ZmProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> ZmEntry { ZmEntry(date: Date(), id: "", ad: "10 Milyon Lâ ilâhe illallah", ar: "لَا إِلٰهَ إِلَّا اللّٰهُ", benim: 33, toplam: 1_203_306, hedef: 10_000_000, giris: true) }
