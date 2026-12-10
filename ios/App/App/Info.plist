@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>tr</string>
 	<key>CFBundleDisplayName</key>
@@ -12,15 +14,6 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
-	<key>CFBundleName</key>
-	<string>$(PRODUCT_NAME)</string>
-	<key>CFBundlePackageType</key>
-	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
-	<string>$(MARKETING_VERSION)</string>
-	<key>CFBundleVersion</key>
-	<string>$(CURRENT_PROJECT_VERSION)</string>
-
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>tr</string>
@@ -35,21 +28,76 @@
 		<string>ja</string>
 		<string>zh-Hans</string>
 	</array>
-	<key>CFBundleAllowMixedLocalizations</key>
-	<true/>
-
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
+	</dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Ravza, zikirmatik yüzük ve akıllı saat gibi cihazlarınıza bağlanarak zikir sayımınızı otomatik kaydetmek için Bluetooth kullanır.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>Ravza, zikir cihazlarınızla güvenli bağlantı kurmak için Bluetooth kullanır.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Ravza, kamerada Kâbe yönünü (kıble) göstermek, ürün barkodlarını okutarak helal içerik sorgulamanız, profil fotoğrafı çekmeniz ve QR kod okutmanız için kamerayı kullanır. Görüntü cihazdan çıkmaz.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Ravza, hesabınıza güvenli ve hızlı giriş yapmanız için Face ID kullanır.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Ravza, bulunduğunuz yere göre namaz vakitlerini, kıble yönünü ve yakınınızdaki camileri göstermek için konumunuzu kullanır.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Ravza, Kur'an okuma pratiğinde telaffuzunuzu dinlemek ve sesli zikir kaydı için mikrofonu kullanır.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ravza, profil fotoğrafınızı seçmeniz için fotoğraf kitaplığına erişir.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+		<string>fetch</string>
+		<string>bluetooth-central</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
-	<key>UIMainStoryboardFile</key>
-	<string>Main</string>
-
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>
 	</array>
-
+	<key>UIRequiresFullScreen</key>
+	<false/>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
@@ -63,51 +111,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<true/>
-
-	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Ravza, zikirmatik yüzük ve akıllı saat gibi cihazlarınıza bağlanarak zikir sayımınızı otomatik kaydetmek için Bluetooth kullanır.</string>
-	<key>NSBluetoothPeripheralUsageDescription</key>
-	<string>Ravza, zikir cihazlarınızla güvenli bağlantı kurmak için Bluetooth kullanır.</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Ravza, bulunduğunuz yere göre namaz vakitlerini, kıble yönünü ve yakınınızdaki camileri göstermek için konumunuzu kullanır.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Ravza, Kur'an okuma pratiğinde telaffuzunuzu dinlemek ve sesli zikir kaydı için mikrofonu kullanır.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Ravza, profil fotoğrafınızı seçmeniz için fotoğraf kitaplığına erişir.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Ravza, kamerada Kâbe yönünü (kıble) göstermek, ürün barkodlarını okutarak helal içerik sorgulamanız, profil fotoğrafı çekmeniz ve QR kod okutmanız için kamerayı kullanır. Görüntü cihazdan çıkmaz.</string>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Ravza, hesabınıza güvenli ve hızlı giriş yapmanız için Face ID kullanır.</string>
-
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>remote-notification</string>
-		<string>fetch</string>
-		<string>bluetooth-central</string>
-	</array>
-
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
-
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
-	<key>UIStatusBarStyle</key>
-	<string>UIStatusBarStyleLightContent</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
 	<key>UIViewEdgeAntialiasing</key>
 	<false/>
-	<key>UIRequiresFullScreen</key>
-	<false/>
-
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<false/>
-	</dict>
-	<key>NSSupportsLiveActivities</key>
-	<true/>
-	<key>NSSupportsLiveActivitiesFrequentUpdates</key>
-	<true/>
 </dict>
 </plist>
