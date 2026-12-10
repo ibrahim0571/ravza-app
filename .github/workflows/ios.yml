@@ -110,11 +110,13 @@ jobs:
       # Simülatörde gerçekten açılıp 20 sn ayakta kalıyor mu ölçülür; çökerse iş KIRMIZI.
       - name: Acilis testi (iPad + iPhone simulator, en yeni iOS)
         if: github.event.inputs.mod != 'imzali'
+        timeout-minutes: 25
         working-directory: ios/App
         run: |
+          z() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }
           set -e
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
-            -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO build | tail -3
+            -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO -destination "generic/platform=iOS Simulator" build 2>&1 | grep -E "BUILD (SUCCEEDED|FAILED)|error:" | head -20; date
           APP=$(ls -d simbuild/Build/Products/Debug-iphonesimulator/App.app)
           RT=$(xcrun simctl list runtimes -j | python3 -c "import sys,json;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
           echo "runtime: $RT"
@@ -122,13 +124,14 @@ jobs:
           for CIHAZ in "iPad Air 11-inch (M3)" "iPhone 17 Pro"; do
             DT=$(xcrun simctl list devicetypes -j | python3 -c "import sys,json;a='$CIHAZ';d=[x for x in json.load(sys.stdin)['devicetypes'] if x['name']==a] ;print(d[0]['identifier'] if d else '')")
             [ -z "$DT" ] && { echo "cihaz tipi yok: $CIHAZ"; continue; }
-            U=$(xcrun simctl create "test" "$DT" "$RT"); xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
-            xcrun simctl install "$U" "$APP"
-            xcrun simctl launch "$U" com.ibrahimaktas.ravza; sleep 20
+            echo "== $CIHAZ"; date
+            U=$(xcrun simctl create "test" "$DT" "$RT"); xcrun simctl boot "$U"; z 300 xcrun simctl bootstatus "$U" -b >/dev/null || echo "bootstatus zaman asimi"
+            z 180 xcrun simctl install "$U" "$APP" || { echo "install zaman asimi"; HATA=1; continue; }
+            z 60 xcrun simctl launch "$U" com.ibrahimaktas.ravza || echo "launch hata/zaman asimi"; sleep 20
             if xcrun simctl spawn "$U" launchctl list | grep -q "UIKitApplication:com.ibrahimaktas.ravza"; then echo "ACILIS_OK $CIHAZ"
             else echo "ACILIS_COKTU $CIHAZ"; HATA=1; ls ~/Library/Logs/DiagnosticReports/ | grep -i App | tail -3; fi
             xcrun simctl io "$U" screenshot "acilis_$(echo $CIHAZ | tr -dc 'A-Za-z0-9').png" || true
-            xcrun simctl shutdown "$U"; xcrun simctl delete "$U"
+            z 60 xcrun simctl shutdown "$U" || true; z 60 xcrun simctl delete "$U" || true
           done
           exit $HATA
 
