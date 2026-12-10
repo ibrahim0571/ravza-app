@@ -306,7 +306,10 @@ enum Veri {
 
     static func ozet() async -> Ozet {
         var o = Ozet()
-        guard let j = await cek("/api/user/widget-ozet?dil=" + DIL) else { return o }
+        // 10 Ara: sunucu yoksa da jeton varsa girişli say + yerel yüzük sayısını göster (aşağıdaki yerel blok)
+        let jOpt = await cek("/api/user/widget-ozet?dil=" + DIL)
+        if jOpt == nil { o.giris = RzJeton.oku() != nil }
+        let j = jOpt ?? [:]
         if let a = j["ayet"] as? [String: Any] { o.ayetAr = a["ar"] as? String ?? ""; o.ayetMeal = a["meal"] as? String ?? ""; o.ayetKaynak = a["kaynak"] as? String ?? "" }
         if let h = j["hadis"] as? [String: Any] { o.hadis = h["metin"] as? String ?? ""; o.hadisKaynak = h["kaynak"] as? String ?? "" }
         if let e = j["esma"] as? [String: Any] { o.esmaAr = e["ar"] as? String ?? ""; o.esmaAd = e["ad"] as? String ?? ""; o.esmaAnlam = e["anlam"] as? String ?? ""; o.esmaAdet = e["adet"] as? Int ?? 0 }
@@ -326,7 +329,10 @@ enum Veri {
             o.kampToplam = (k["toplam"] as? NSNumber)?.intValue ?? 0; o.kampHedef = (k["hedef"] as? NSNumber)?.intValue ?? 0
             o.kampBenim = (k["benim_bugun"] as? NSNumber)?.intValue ?? 0
         }
-        o.giris = (j["giris"] as? Bool) ?? false
+        // 10 Ara (#10305/#10308/#10310, İbrahim: "yüzük widget'ı 'Ravza'da giriş yapın' diyor, uygulama girişli, takılı kalıyor"):
+        // KÖK NEDEN: sunucu cevabı gelmezse (zaman aşımı, ağ) ve önbellek yoksa giris=false → üye girişliyken "giriş yapın".
+        // ÇÖZÜM: sunucu açıkça giris=false demedikçe, anahtar zincirinde jeton VARSA üye girişli sayılır.
+        if let g = j["giris"] as? Bool { o.giris = g } else { o.giris = RzJeton.oku() != nil }
         if let n = j["namaz"] as? [String: Any] { o.kilinan = Set((n["kilinan"] as? [String]) ?? []); o.seri = (n["seri"] as? NSNumber)?.intValue ?? 0 }
         if let h = j["hedef"] as? [String: Any] { o.zikirBugun = (h["zikir_bugun"] as? NSNumber)?.intValue ?? 0; o.zikirHedef = max(1, (h["zikir_hedef"] as? NSNumber)?.intValue ?? 1000) }
         if let e = j["ezkar"] as? [String: Any] { o.sabah = ((e["sabah"] as? [String: Any])?["tamam"] as? Bool) ?? false; o.aksam = ((e["aksam"] as? [String: Any])?["tamam"] as? Bool) ?? false }
