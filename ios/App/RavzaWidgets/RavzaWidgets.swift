@@ -479,7 +479,7 @@ struct VakitPanelView: View {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(dg.ad).font(.system(size: 12.5, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
                         Text(diniTarihKisa(dg.gun) + (dg.gece ? " · " + L("aksam_baslar") : "")).font(.system(size: 9.5)).foregroundColor(.rzKrem.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(dg.hedef <= e.date ? L(dg.gece ? "bu_gece" : "bugun") : L("gun_kaldi", gg)).font(.system(size: 12, weight: .bold)).foregroundColor(.rzAltinP).lineLimit(1)
+                        Text(dg.hedef <= e.date || gg == 0 ? L(dg.gece ? "bu_gece" : "bugun") : L("gun_kaldi", gg)).font(.system(size: 12, weight: .bold)).foregroundColor(.rzAltinP).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -598,7 +598,8 @@ struct VakitPanoView: View {
                 HStack(spacing: 6) {
                     Text(dg.ad).font(.system(size: buyuk ? 14 : 11.5, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 4)
-                    Text(dg.hedef <= e.date ? L(dg.gece ? "bu_gece" : "bugun") : L("gun_kaldi", gg))
+                    // 10 Ara: kandil günü sabahı "0 gün kaldı" yerine "Bu gece" (gg == 0)
+                    Text(dg.hedef <= e.date || gg == 0 ? L(dg.gece ? "bu_gece" : "bugun") : L("gun_kaldi", gg))
                         .font(.system(size: buyuk ? 13 : 11, weight: .bold)).foregroundColor(.rzAltinP).lineLimit(1)
                 }
             }
