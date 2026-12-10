@@ -106,6 +106,40 @@ jobs:
           path: ios/App/Ravza-imzasiz.ipa
           retention-days: 30
 
+      # 10 Ara 2026: 1.0.17 iOS 27'de açılışta çöktü (UIScene zorunlu) ve derleme bunu yakalamadı.
+      # Simülatörde gerçekten açılıp 20 sn ayakta kalıyor mu ölçülür; çökerse iş KIRMIZI.
+      - name: Acilis testi (iPad + iPhone simulator, en yeni iOS)
+        if: github.event.inputs.mod != 'imzali'
+        working-directory: ios/App
+        run: |
+          set -e
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator \
+            -derivedDataPath simbuild CODE_SIGNING_ALLOWED=NO build | tail -3
+          APP=$(ls -d simbuild/Build/Products/Debug-iphonesimulator/App.app)
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import sys,json;r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']];print(r[-1]['identifier'])")
+          echo "runtime: $RT"
+          HATA=0
+          for CIHAZ in "iPad Air 11-inch (M3)" "iPhone 17 Pro"; do
+            DT=$(xcrun simctl list devicetypes -j | python3 -c "import sys,json;a='$CIHAZ';d=[x for x in json.load(sys.stdin)['devicetypes'] if x['name']==a] ;print(d[0]['identifier'] if d else '')")
+            [ -z "$DT" ] && { echo "cihaz tipi yok: $CIHAZ"; continue; }
+            U=$(xcrun simctl create "test" "$DT" "$RT"); xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b >/dev/null
+            xcrun simctl install "$U" "$APP"
+            xcrun simctl launch "$U" com.ibrahimaktas.ravza; sleep 20
+            if xcrun simctl spawn "$U" launchctl list | grep -q "UIKitApplication:com.ibrahimaktas.ravza"; then echo "ACILIS_OK $CIHAZ"
+            else echo "ACILIS_COKTU $CIHAZ"; HATA=1; ls ~/Library/Logs/DiagnosticReports/ | grep -i App | tail -3; fi
+            xcrun simctl io "$U" screenshot "acilis_$(echo $CIHAZ | tr -dc 'A-Za-z0-9').png" || true
+            xcrun simctl shutdown "$U"; xcrun simctl delete "$U"
+          done
+          exit $HATA
+
+      - name: Acilis ekran goruntusu
+        if: always() && github.event.inputs.mod != 'imzali'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ravza-ios-acilis
+          path: ios/App/acilis_*.png
+          retention-days: 14
+
       # ---------- B) IMZALI (Apple Developer 99$ gerekir) ----------
       - name: Sertifika kur (imzali)
         if: github.event.inputs.mod == 'imzali'
