@@ -125,6 +125,8 @@ let SOZ: [String: [String]] = [
     "iftara": ["İftara", "To iftar", "حتى الإفطار", "Bis Iftar", "Jusqu'à l'iftar", "All'iftar", "Tot iftar", "До ифтара", "Heta fitarê", "イフタールまで", "距开斋"],
     "imsaka": ["İmsaka", "To imsak", "حتى الإمساك", "Bis Imsak", "Jusqu'à l'imsak", "All'imsak", "Tot imsak", "До имсака", "Heta imsakê", "イムサークまで", "距封斋"],
     "vakit": ["Namaz Vakti", "Prayer Times", "مواقيت الصلاة", "Gebetszeiten", "Heures de prière", "Orari di preghiera", "Gebedstijden", "Время намаза", "Demên nimêjê", "礼拝時刻", "礼拜时间"],
+    "pano": ["Vakit Panosu", "Prayer Board", "لوحة المواقيت", "Gebetstafel", "Tableau des prières", "Pannello preghiere", "Gebedsbord", "Табло намазов", "Panoya demên nimêjê", "礼拝ボード", "礼拜看板"],
+    "pano_ac": ["Büyük ekran: saat, 6 vakit, geri sayım, hicri tarih ve sıradaki dinî gün", "Large board: clock, 6 prayers, countdown, Hijri date and next holy day", "لوحة كبيرة: الساعة والصلوات الست والعد التنازلي والتاريخ الهجري", "Große Tafel: Uhr, 6 Gebete, Countdown, Hidschri-Datum", "Grand tableau : heure, 6 prières, compte à rebours, date hégirienne", "Pannello grande: ora, 6 preghiere, conto alla rovescia, data egira", "Groot bord: klok, 6 gebeden, aftelling, Hijri-datum", "Большое табло: часы, 6 намазов, отсчёт, дата по хиджре", "Panoya mezin: saet, 6 nimêj, jimartin, dîroka hicrî", "大型ボード：時計、6つの礼拝、カウントダウン、ヒジュラ暦", "大看板：时钟、六次礼拜、倒计时、伊斯兰历"],
     "vakit_ac": ["Sıradaki vakit ve canlı geri sayım", "Next prayer with live countdown", "الصلاة التالية مع العد التنازلي", "Nächstes Gebet mit Countdown", "Prochaine prière avec compte à rebours", "Prossima preghiera con conto alla rovescia", "Volgend gebed met aftelling", "Следующий намаз с отсчётом", "Nimêja din pê û jimartin", "次の礼拝とカウントダウン", "下次礼拜与倒计时"],
     "ayet_ac": ["Her gün bir âyet ve meali", "A verse and its meaning every day", "آية ومعناها كل يوم", "Täglich ein Vers mit Bedeutung", "Un verset et son sens chaque jour", "Un versetto e il suo significato ogni giorno", "Elke dag een vers met betekenis", "Аят и смысл каждый день", "Her roj ayetek û wateya wê", "毎日の一節と意味", "每日一节经文及释义"],
     "esma_ac": ["Esmâ-ül Hüsnâ'dan bir isim", "A Beautiful Name of Allah", "اسم من الأسماء الحسنى", "Ein schöner Name Allahs", "Un beau nom d'Allah", "Un bel nome di Allah", "Een schone naam van Allah", "Прекрасное имя Аллаха", "Navekî xweş ê Xwedê", "アッラーの美名", "安拉的尊名"],
@@ -534,6 +536,84 @@ struct VakitPanel: Widget {
         StaticConfiguration(kind: "RavzaVakitPanel", provider: RzProvider()) { VakitPanelView(e: $0) }
             .configurationDisplayName(L("vakit")).description(L("vakit_ac"))
             .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// MARK: - 1b · Vakit Panosu (büyük + çok büyük; iPad ve StandBy/masa için tam boy) (10 Ara 2026, #10977)
+// İbrahim: "Vakit panosunu iOS'ta tam boy widget yapabilir miyiz". iOS canlı duvar kâğıdına izin vermez; en yakın karşılık
+// büyük widget (ana ekran, iPad) + StandBy (şarjda yatay: küçük widget'lar). Saat Text(.timer) ile canlı akar, pil yemez.
+struct VakitPanoView: View {
+    @Environment(\.widgetFamily) var aile
+    let e: RzEntry
+    var body: some View {
+        let (i, hedef, _) = e.v.siradaki(e.date)
+        let buyuk = aile == .systemExtraLarge
+        VStack(spacing: buyuk ? 10 : 6) {
+            RzUst(baslik: e.v.yerAd.isEmpty ? L("pano") : e.v.yerAd, sag: "\(e.v.hicriGun) \(e.v.hicriAy) \(e.v.hicriYil)")
+            Text(e.date, style: .time)
+                .font(.system(size: buyuk ? 64 : 46, weight: .bold, design: .serif).monospacedDigit())
+                .foregroundStyle(rzAltinGrad).lineLimit(1).minimumScaleFactor(0.6)
+            Text(e.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                .font(.system(size: buyuk ? 15 : 12)).foregroundColor(.rzKrem.opacity(0.75)).lineLimit(1)
+            // Sıradaki vakit kartı
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(L(VAKIT_AD[i])).font(.system(size: buyuk ? 22 : 17, weight: .bold, design: .serif)).foregroundColor(.rzAltin)
+                    Text(saatYaz(hedef)).font(.system(size: buyuk ? 13 : 11)).foregroundColor(.rzKrem.opacity(0.7))
+                }
+                Spacer(minLength: 6)
+                (Text(hedef, style: .timer) + Text("  " + L("kaldi")).font(.system(size: 11, weight: .medium)))
+                    .font(.system(size: buyuk ? 34 : 26, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundColor(.rzAltinP).multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.6)
+                    .frame(maxWidth: buyuk ? 260 : 170, alignment: .trailing)
+            }
+            .padding(.horizontal, 12).padding(.vertical, buyuk ? 10 : 7)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.08)))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.rzAltin.opacity(0.35), lineWidth: 0.8))
+            // 6 vakit: 2 sütun x 3 satır (çok büyükte 3 x 2)
+            let sut = buyuk ? 3 : 2
+            let satirlar = stride(from: 0, to: 6, by: sut).map { Array($0..<min($0 + sut, 6)) }
+            VStack(spacing: buyuk ? 8 : 5) {
+                ForEach(satirlar, id: \.self) { sat in
+                    HStack(spacing: buyuk ? 8 : 5) {
+                        ForEach(sat, id: \.self) { k in
+                            let gecti = k != i && e.v.saat.count > k && e.v.saat[k] < e.date
+                            HStack {
+                                Text(L(VAKIT_AD[k])).font(.system(size: buyuk ? 15 : 12, weight: .medium))
+                                    .foregroundColor(k == i ? .rzZ3 : .rzKrem).lineLimit(1).minimumScaleFactor(0.7)
+                                Spacer(minLength: 2)
+                                Text(e.v.saat.count > k ? saatYaz(e.v.saat[k]) : "--:--").font(.system(size: buyuk ? 18 : 14, weight: .bold, design: .serif).monospacedDigit())
+                                    .foregroundColor(k == i ? .rzZ3 : .rzAltin)
+                            }
+                            .padding(.horizontal, 10).padding(.vertical, buyuk ? 9 : 6)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(k == i ? AnyShapeStyle(rzAltinGrad) : AnyShapeStyle(Color.white.opacity(0.06))))
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rzAltin.opacity(k == i ? 0 : 0.25), lineWidth: 0.7))
+                            .opacity(gecti ? 0.5 : 1)
+                        }
+                    }
+                }
+            }
+            if let dg = e.o.diniGunler.first(where: { $0.hedef.addingTimeInterval($0.gece ? 12 * 3600 : 86400) > e.date }) {
+                let (gg, _) = gunSayYaz(dg.hedef, e.date)
+                HStack(spacing: 6) {
+                    Text(dg.ad).font(.system(size: buyuk ? 14 : 11.5, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 4)
+                    Text(dg.hedef <= e.date ? L(dg.gece ? "bu_gece" : "bugun") : L("gun_kaldi", gg))
+                        .font(.system(size: buyuk ? 13 : 11, weight: .bold)).foregroundColor(.rzAltinP).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .rzZemin()
+        .widgetURL(URL(string: SITE + "/vakit-panosu"))
+    }
+}
+
+struct VakitPano: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaVakitPano", provider: RzProvider()) { VakitPanoView(e: $0) }
+            .configurationDisplayName(L("pano")).description(L("pano_ac"))
+            .supportedFamilies([.systemLarge, .systemExtraLarge])
     }
 }
 
@@ -1568,6 +1648,7 @@ struct EzanCanli: Widget {
 struct RavzaWidgetPaketi: WidgetBundle {
     var body: some Widget {
         VakitPanel()
+        VakitPano()
         VakitHalka()
         NamazTakip()
         Hedefler()

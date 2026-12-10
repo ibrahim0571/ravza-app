@@ -23,6 +23,8 @@ import AppKit
     let e = RzEntry(date: Date(), v: p.ornekVakit(), o: oz)
     ciz(VakitPanelView(aile: .systemSmall, e: e), 158, 158, "1_vakit_kucuk")
     ciz(VakitPanelView(aile: .systemMedium, e: e), 338, 158, "2_vakit_orta")
+    ciz(VakitPanoView(aile: .systemLarge, e: e), 338, 354, "2c_vakit_pano_buyuk")
+    ciz(VakitPanoView(aile: .systemExtraLarge, e: e), 715, 354, "2d_vakit_pano_cokbuyuk")
     // 1 Ara: kerahat anı önizlemesi. ImageRenderer Text(.timer)'ı GERÇEK saate göre çizer → akşamı şimdi+20 dk'ya kaydır (kerahat · 20:00 görünür)
     var vk = p.ornekVakit(); let fark = Date().addingTimeInterval(20 * 60).timeIntervalSince(vk.saat[4]); vk.saat = vk.saat.map { $0.addingTimeInterval(fark) }
     let ek = RzEntry(date: Date(), v: vk, o: oz)
