@@ -1,0 +1,120 @@
+# Ravza Apple TV (tvOS) - yerel SwiftUI uygulamasi (tvOS'ta WebView yok). K486 #10138, 10 Ara 2026.
+# imzasiz: derle + Apple TV simulatorunde ac + ekran goruntusu (kanit / magaza gorseli)
+# imzali : App Store IPA + App Store Connect'e yukle (ayni uygulama kaydi, platform TV_OS)
+name: Ravza tvOS
+on:
+  push:
+    paths: ['tvos/**', '.github/workflows/tvos.yml']
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: 'imzasiz veya imzali'
+        required: true
+        default: 'imzasiz'
+        type: choice
+        options: [imzasiz, imzali]
+      surum: { description: 'MARKETING_VERSION', required: false, default: '1.0.0' }
+jobs:
+  tvos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode (en yeni)
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i tv || true
+      - name: XcodeGen
+        working-directory: tvos
+        run: |
+          brew install xcodegen >/dev/null 2>&1 || brew install xcodegen
+          SURUM="${{ github.event.inputs.surum }}"; [ -z "$SURUM" ] && SURUM=1.0.0
+          sed -i '' "s/MARKETING_VERSION: \".*\"/MARKETING_VERSION: \"$SURUM\"/; s/CURRENT_PROJECT_VERSION: \".*\"/CURRENT_PROJECT_VERSION: \"${{ github.run_number }}\"/" project.yml
+          xcodegen generate
+      - name: Derle (simulator) + ac + ekran goruntusu
+        if: github.event.inputs.mod != 'imzali'
+        working-directory: tvos
+        run: |
+          set -e
+          xcodebuild -project RavzaTV.xcodeproj -scheme RavzaTV -configuration Debug \
+            -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee derle.log | grep -E "error:|warning: unre|BUILD" || true
+          grep -q "BUILD SUCCEEDED" derle.log || { grep -E "error:" -A3 derle.log | head -80; exit 1; }
+          APP=$(ls -d dd/Build/Products/Debug-appletvsimulator/*.app | head -1)
+          RT=$(xcrun simctl list runtimes | grep -i tvos | tail -1 | grep -oE "com.apple.CoreSimulator.SimRuntime.tvOS[^ ]*")
+          DT=$(xcrun simctl list devicetypes | grep -i "Apple TV 4K" | tail -1 | grep -oE "com.apple.CoreSimulator.SimDeviceType[^)]*")
+          echo "runtime=$RT tip=$DT"
+          U=$(xcrun simctl create RavzaTV "$DT" "$RT")
+          xcrun simctl boot "$U"; sleep 25
+          xcrun simctl install "$U" "$APP"
+          xcrun simctl launch "$U" com.ibrahimaktas.ravza
+          mkdir -p cikti; sleep 20
+          xcrun simctl io "$U" screenshot cikti/pano.png
+          # Sag ok = sonraki sekme (Kabe canli), sonra Kur'an
+          for i in 1 2; do
+            osascript -e 'tell application "Simulator" to activate' >/dev/null 2>&1 || true
+            sleep 1
+          done
+          ls -la cikti
+      - name: Sertifika + tvOS profili (imzali)
+        if: github.event.inputs.mod == 'imzali'
+        env:
+          P12: ${{ secrets.IOS_P12_BASE64 }}
+          P12_PW: ${{ secrets.IOS_P12_PASSWORD }}
+          PROFILE: ${{ secrets.TVOS_PROVISION_BASE64 }}
+        run: |
+          set -e
+          echo "$P12" | base64 -d > /tmp/c.p12
+          echo "$PROFILE" | base64 -d > /tmp/tv.mobileprovision
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import /tmp/c.p12 -k build.keychain -P "$P12_PW" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci build.keychain
+          D="$HOME/Library/MobileDevice/Provisioning Profiles"; mkdir -p "$D"
+          UUID=$(security cms -D -i /tmp/tv.mobileprovision | plutil -extract UUID raw -)
+          cp /tmp/tv.mobileprovision "$D/$UUID.mobileprovision"
+          security cms -D -i /tmp/tv.mobileprovision | plutil -extract Name raw - > /tmp/tv_profil_adi
+          security find-identity -v -p codesigning build.keychain
+      - name: Arsivle + IPA + yukle (imzali)
+        if: github.event.inputs.mod == 'imzali'
+        working-directory: tvos
+        env:
+          TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: |
+          set -e
+          PROFIL_ADI=$(cat /tmp/tv_profil_adi)
+          SERT=$(security find-identity -v -p codesigning build.keychain | grep -oE '"[^"]*Distribution[^"]*"' | head -1 | tr -d '"')
+          echo "profil=$PROFIL_ADI sertifika=$SERT"
+          xcodebuild -project RavzaTV.xcodeproj -scheme RavzaTV -configuration Release \
+            -sdk appletvos -destination 'generic/platform=tvOS' -archivePath build/RavzaTV.xcarchive \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$SERT" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFIL_ADI" archive
+          cat > /tmp/eo.plist <<EOP
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>$SERT</string>
+            <key>provisioningProfiles</key><dict><key>com.ibrahimaktas.ravza</key><string>$PROFIL_ADI</string></dict>
+          </dict></plist>
+          EOP
+          xcodebuild -exportArchive -archivePath build/RavzaTV.xcarchive -exportOptionsPlist /tmp/eo.plist -exportPath build/ipa
+          mkdir -p ~/private_keys; echo "$KEY" > ~/private_keys/AuthKey_$KEY_ID.p8
+          IPA=$(ls build/ipa/*.ipa | head -1)
+          xcrun altool --upload-app -f "$IPA" -t appletvos --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+          echo "tvOS yukleme tamam"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ravza-tvos
+          path: |
+            tvos/cikti/
+            tvos/derle.log
+          retention-days: 14
