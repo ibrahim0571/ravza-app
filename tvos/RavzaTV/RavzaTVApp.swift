@@ -40,9 +40,15 @@ private struct AnaEkran: View {
     @EnvironmentObject private var veri: VeriServisi
     @Environment(\.layoutDirection) private var yön
 
+    /// Açılış sekmesi (CI ekran görüntüsü için: -baslangicSekme 2)
+    @State private var sekme: Int = {
+        let v = UserDefaults.standard.integer(forKey: "baslangicSekme")
+        return (1...3).contains(v) ? v : Tab.pano
+    }()
+
     var body: some View {
         // tvOS'ta üst menü: Vakit Panosu · Kâbe Canlı · Kur'an (RTL'de yön tersine döner).
-        TabView {
+        TabView(selection: $sekme) {
             PanoView()
                 .tabItem {
                     Label(Dil.t("sekme_pano"), systemImage: "clock")

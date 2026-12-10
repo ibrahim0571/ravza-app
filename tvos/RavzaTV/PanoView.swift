@@ -96,7 +96,7 @@ struct PanoView: View {
                 Button {
                     sehirSecimAcik = true
                 } label: {
-                    Label(Dil.t("sec_sehir"), systemImage: "mappin.circle.fill")
+                    Label(Dil.t("sehir_sec"), systemImage: "mappin.circle.fill")
                         .font(.system(size: 20, weight: .semibold, design: .serif))
                         .foregroundStyle(altin)
                         .padding(.horizontal, 20)
@@ -169,7 +169,7 @@ struct PanoView: View {
                 Text(Dil.t("siradaki"))
                     .font(.system(size: 24, weight: .regular, design: .serif))
                     .foregroundStyle(.white.opacity(0.62))
-                Text(kalan.ad)
+                Text(Dil.t(kalan.ad))
                     .font(.system(size: 24, weight: .bold, design: .serif))
                     .foregroundStyle(altin)
                 Text("·")
@@ -211,12 +211,12 @@ struct PanoView: View {
     private func vakitKartlari(siradakiAd: String?) -> some View {
         // 6 kart: Sabah, Güneş, Öğle, İkindi, Akşam, Yatsı (İmsak hariç)
         let diz = [
-            ("Sabah",  \NamazCevap.Timings.Fajr),
-            ("Güneş",  \NamazCevap.Timings.Sunrise),
-            ("Öğle",   \NamazCevap.Timings.Dhuhr),
-            ("İkindi", \NamazCevap.Timings.Asr),
-            ("Akşam",  \NamazCevap.Timings.Maghrib),
-            ("Yatsı",  \NamazCevap.Timings.Isha)
+            ("imsak",  \NamazCevap.Timings.Fajr),
+            ("gunes",  \NamazCevap.Timings.Sunrise),
+            ("ogle",   \NamazCevap.Timings.Dhuhr),
+            ("ikindi", \NamazCevap.Timings.Asr),
+            ("aksam",  \NamazCevap.Timings.Maghrib),
+            ("yatsi",  \NamazCevap.Timings.Isha)
         ]
 
         return HStack(spacing: 18) {
@@ -326,7 +326,7 @@ private struct SehirSecimView: View {
             ZumeRadialArkaplan().ignoresSafeArea()
 
             VStack(alignment: .leading, spacing: 24) {
-                Text(Dil.t("sec_sehir"))
+                Text(Dil.t("sehir_sec"))
                     .font(.system(size: 40, weight: .bold, design: .serif))
                     .foregroundStyle(altin)
 

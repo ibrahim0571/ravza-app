@@ -48,13 +48,22 @@ jobs:
           U=$(xcrun simctl create RavzaTV "$DT" "$RT")
           xcrun simctl boot "$U"; sleep 25
           xcrun simctl install "$U" "$APP"
-          xcrun simctl launch "$U" com.ibrahimaktas.ravza
-          mkdir -p cikti; sleep 20
-          xcrun simctl io "$U" screenshot cikti/pano.png
-          # Sag ok = sonraki sekme (Kabe canli), sonra Kur'an
-          for i in 1 2; do
-            osascript -e 'tell application "Simulator" to activate' >/dev/null 2>&1 || true
-            sleep 1
+          mkdir -p cikti
+          # Turkce + 3 sekme sirayla (acilis sekmesi argumani), her birinden ekran goruntusu
+          xcrun simctl spawn "$U" defaults write -g AppleLanguages -array tr
+          xcrun simctl spawn "$U" defaults write -g AppleLocale tr_TR
+          for s in 1 2 3; do
+            xcrun simctl terminate "$U" com.ibrahimaktas.ravza >/dev/null 2>&1 || true
+            xcrun simctl launch "$U" com.ibrahimaktas.ravza -baslangicSekme $s -AppleLanguages "(tr)"
+            sleep 25
+            xcrun simctl io "$U" screenshot cikti/sekme$s.png
+          done
+          # Ingilizce + Arapca (RTL) pano
+          for d in en ar; do
+            xcrun simctl terminate "$U" com.ibrahimaktas.ravza >/dev/null 2>&1 || true
+            xcrun simctl launch "$U" com.ibrahimaktas.ravza -baslangicSekme 1 -AppleLanguages "($d)"
+            sleep 15
+            xcrun simctl io "$U" screenshot cikti/pano_$d.png
           done
           ls -la cikti
       - name: Sertifika + tvOS profili (imzali)

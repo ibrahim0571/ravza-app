@@ -155,12 +155,12 @@ struct KalanSure {
 
     /// Vakit dizisi: (ad, HH:mm). Diyanet'te İmsak = Sabah, bu yüzden tek giriş.
     static let dizi: [(ad: String, anahtar: KeyPath<NamazCevap.Timings, String>)] = [
-        ("İmsak",  \.Fajr),
-        ("Güneş",  \.Sunrise),
-        ("Öğle",   \.Dhuhr),
-        ("İkindi", \.Asr),
-        ("Akşam",  \.Maghrib),
-        ("Yatsı",  \.Isha)
+        ("imsak",  \.Fajr),
+        ("gunes",  \.Sunrise),
+        ("ogle",   \.Dhuhr),
+        ("ikindi", \.Asr),
+        ("aksam",  \.Maghrib),
+        ("yatsi",  \.Isha)
     ]
 
     /// Sıradaki vakit + kalan süre. Başlangıç = bir önceki vakit (ilerleme çubuğu için).
