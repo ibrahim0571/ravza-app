@@ -117,7 +117,8 @@ jobs:
           xcodebuild -exportArchive -archivePath build/RavzaTV.xcarchive -exportOptionsPlist /tmp/eo.plist -exportPath build/ipa
           mkdir -p ~/private_keys; echo "$KEY" > ~/private_keys/AuthKey_$KEY_ID.p8
           IPA=$(ls build/ipa/*.ipa | head -1)
-          xcrun altool --upload-app -f "$IPA" -t appletvos --apiKey "$KEY_ID" --apiIssuer "$ISSUER"
+          xcrun altool --upload-app -f "$IPA" -t appletvos --apiKey "$KEY_ID" --apiIssuer "$ISSUER" 2>&1 | tee yukle.log
+          grep -q "ERROR" yukle.log && { echo "::error::tvOS yukleme HATASI"; exit 1; }
           echo "tvOS yukleme tamam"
       - uses: actions/upload-artifact@v4
         if: always()
