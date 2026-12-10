@@ -223,7 +223,7 @@ final class VeriServisi: ObservableObject {
         cfg.timeoutIntervalForRequest = 20
         cfg.waitsForConnectivity = true
         session = URLSession(configuration: cfg)
-        seciliSehir = Sehirler.arayipKayitliSehir()
+        seciliSehir = UserDefaults.standard.string(forKey: "ravza.sehir").flatMap { Sehirler.ara($0) } ?? Sehirler.varsayilan
         yukle()
     }
 
@@ -254,19 +254,14 @@ final class VeriServisi: ObservableObject {
 
     /// İki kaynağı paralel çek; gece yarısı geçmişse yeni güne geç
     func yenile() async {
-        let gun = Calendar(identifier: .gregorian).startOfDay(for: Date())
-        if let mevcut = vakitler,
-           let mevcutGun = Calendar(identifier: .gregorian).date(from: mevcut.date.toDateComponents() ?? DateComponents()),
-           gun > mevcutGun {
-            vakitler = nil
-            ud.removeObject(forKey: vakitKey)
-        }
         async let a: () = namazVakitleri()
         async let b: () = sureListesi()
         _ = await (a, b)
-        // Gece yarısı geçince 1 dakika sonra yeniden çek
         planla()
     }
+
+    /// Verinin çekildiği gün (gece yarısı geçişi için)
+    private var cekilenGun: Date?
 
     /// Vakitleri çek, başarılıysa UserDefaults'a yaz
     private func namazVakitleri() async {
@@ -280,6 +275,7 @@ final class VeriServisi: ObservableObject {
             let c = try JSONDecoder().decode(NamazCevap.self, from: data)
             vakitler = c
             cevrimdisi = false
+            cekilenGun = Calendar.current.startOfDay(for: Date())
             if let enc = try? JSONEncoder().encode(c) { ud.set(enc, forKey: vakitKey) }
         } catch {
             cevrimdisi = true
@@ -300,11 +296,14 @@ final class VeriServisi: ObservableObject {
         }
     }
 
-    /// Güneş batınca ertesi gün verilerini otomatik çek (30 sn gecikme)
+    /// Bir sonraki yenileme: gece yarısından 1 dk sonra (yeni günün vakitleri), hata varsa 60 sn sonra
     private func planla() {
         yenileGorevi?.cancel()
+        let simdi = Date()
+        let yarin = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: simdi)) ?? simdi.addingTimeInterval(86_400)
+        let bekle = cevrimdisi ? 60 : max(30, yarin.timeIntervalSince(simdi) + 60)
         yenileGorevi = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(bekle * 1_000_000_000))
             guard let self, !Task.isCancelled else { return }
             await self.yenile()
         }
@@ -316,21 +315,3 @@ final class VeriServisi: ObservableObject {
     }
 }
 
-// MARK: - Yardımcı: Hicri tarihi Date'e çevir (gece yarısı algısı için)
-
-private extension NamazCevap.Hijri {
-    var gun: Int { Int(day) ?? 1 }
-    var ay: Int { month.number }
-    var yil: Int { Int(year) ?? 1 }
-}
-
-private extension NamazCevap.NamazTarih {
-    /// Varsayılan takvim + yerel saat ile miladi gün tahmini (yalnız gece geçiş kontrolü)
-    func toDateComponents() -> DateComponents? {
-        var c = DateComponents()
-        let greg = Calendar(identifier: .gregorian)
-        // Hicri→miladi tam çeviri yerine bugünkü gregoryen tarihi baz al
-        c = greg.dateComponents([.year, .month, .day], from: Date())
-        return c
-    }
-}
