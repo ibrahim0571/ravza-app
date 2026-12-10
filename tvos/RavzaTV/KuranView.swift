@@ -21,11 +21,11 @@ final class KuranOynatici: ObservableObject {
         let rc = MPRemoteCommandCenter.shared()
         rc.playCommand.addTarget { [weak self] _ in
             guard let self = self else { return .commandFailed }
-            self.oyuncu.play(); self.calıyor = true; return .success
+            self.oyuncu.play(); self.caliyor = true; return .success
         }
         rc.pauseCommand.addTarget { [weak self] _ in
             guard let self = self else { return .commandFailed }
-            self.oyuncu.pause(); self.calıyor = false; return .success
+            self.oyuncu.pause(); self.caliyor = false; return .success
         }
         rc.nextTrackCommand.addTarget { [weak self] _ in
             guard let self = self else { return .commandFailed }
@@ -85,7 +85,7 @@ struct KuranView: View {
         ZStack {
             RavzaZemin()
             if sureler.isEmpty {
-                Text(Lang.t("yukleniyor"))
+                Text(Dil.t("cevrimdisi"))
                     .font(.title2).foregroundColor(.white)
             } else {
                 HStack(alignment: .top, spacing: 44) {
@@ -110,7 +110,7 @@ struct KuranView: View {
                                 .monospacedDigit().frame(width: 40)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(s.isim).font(.system(size: 30)).foregroundColor(.white)
-                                Text("\(s.ayetSayisi) \(Lang.t("ayet"))").font(.subheadline).foregroundColor(.white.opacity(0.6))
+                                Text("\(s.ayetSayisi) \(Dil.t("ayet_sayisi"))").font(.subheadline).foregroundColor(.white.opacity(0.6))
                             }
                             Spacer()
                             Text(s.isimArapca).font(.system(size: 36)).foregroundColor(.ravzaAltin)
@@ -129,11 +129,11 @@ struct KuranView: View {
     // Sağ: çalıyor kartı
     private var playCard: some View {
         VStack(spacing: 28) {
-            Text(Lang.t("simdi_cal")).font(.headline).foregroundColor(.ravzaCam)
+            Text(Dil.t("simdi_caliyor")).font(.headline).foregroundColor(.ravzaCam)
             Text(oynatici.calan?.isim ?? "—").font(.system(size: 74, design: .serif)).foregroundColor(.white)
             Text(oynatici.calan?.isimArapca ?? "").font(.system(size: 48)).foregroundColor(.ravzaAltin)
             oynatButton
-            Text(Lang.t("okuyucu")).font(.subheadline).foregroundColor(.white.opacity(0.7))
+            Text(Dil.t("okuyucu")).font(.subheadline).foregroundColor(.white.opacity(0.7))
             HStack(spacing: 16) {
                 ForEach(Okuyucu.allCases) { o in
                     readerBtn(o)
@@ -149,8 +149,8 @@ struct KuranView: View {
     private var oynatButton: some View {
         Button(action: oynatici.durdurDevam) {
             HStack(spacing: 14) {
-                Image(systemName: oynatici.calıyor ? "pause.fill" : "play.fill").font(.system(size: 30))
-                Text(oynatici.calıyor ? Lang.t("duraklat") : Lang.t("devam"))
+                Image(systemName: oynatici.caliyor ? "pause.fill" : "play.fill").font(.system(size: 30))
+                Text(oynatici.caliyor ? "❚❚" : "▶")
                     .font(.system(size: 30)).monospacedDigit()
             }
             .foregroundColor(.black)
