@@ -56,6 +56,13 @@ jobs:
       - name: Capacitor sync
         run: npx cap sync ios
 
+      - name: K509 açılış ekranı kilidi (Capacitor varsayılan 'X' logosu derlemeye giremez)
+        run: |
+          for n in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do
+            if [ "$(md5 -q "$n")" = "958532b95c3e7d4997327dc977b80600" ]; then echo "HATA K509: Capacitor varsayilan acilis ekrani: $n"; exit 1; fi
+          done
+          echo "K509: acilis ekrani Ravza'nin kendi logosu"
+
       - name: Widget eklentisi hedefini ekle (RavzaWidgets, WidgetKit)
         working-directory: ios/App
         env:
