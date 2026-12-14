@@ -6,7 +6,7 @@ on:
       surum: { description: 'versionName', required: true, default: '1.0.0' }
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: xcode-27  # ITMS-90725: iOS 27 SDK zorunlu; macos-15 etiketi atanmıyor (14 Ara)
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
