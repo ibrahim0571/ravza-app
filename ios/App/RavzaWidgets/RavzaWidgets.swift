@@ -182,6 +182,12 @@ let SOZ: [String: [String]] = [
     "okundu": ["Okundu ✓", "Done ✓", "تمت ✓", "Erledigt ✓", "Fait ✓", "Fatto ✓", "Klaar ✓", "Готово ✓", "Hat xwendin ✓", "完了 ✓", "已完成 ✓"],
     "sirada": ["Sırada", "Pending", "في الانتظار", "Offen", "En attente", "In attesa", "Open", "Ожидает", "Li bendê", "未完了", "待完成"],
     "giris_yap": ["Ravza'da giriş yapın", "Sign in to Ravza", "سجّل الدخول إلى روضة", "In Ravza anmelden", "Connectez-vous à Ravza", "Accedi a Ravza", "Log in bij Ravza", "Войдите в Ravza", "Têkeve Ravza", "Ravzaにサインイン", "登录 Ravza"],
+    "kible_bulucu": ["Kıble Bulucu", "Qibla Finder", "محدد القبلة", "Qibla-Finder", "Boussole Qibla", "Bussola Qibla", "Qibla-vinder", "Указатель киблы", "Dîtina Qibleyê", "キブラ方位", "朝向指南"],
+    "kible_bulucu_ac": ["Bulunduğun yerden Kâbe yönü, açı ve uzaklık", "Kaaba direction, angle and distance from where you are", "اتجاه الكعبة والزاوية والمسافة من موقعك", "Richtung, Winkel und Entfernung zur Kaaba", "Direction, angle et distance de la Kaaba", "Direzione, angolo e distanza dalla Kaaba", "Richting, hoek en afstand tot de Kaaba", "Направление, угол и расстояние до Каабы", "Alî, goşe û dûrahiya Kabeyê", "カアバの方向・角度・距離", "克尔白的方向、角度和距离"],
+    "kabe_yon": ["Kâbe", "Kaaba", "الكعبة", "Kaaba", "Kaaba", "Kaaba", "Kaaba", "Кааба", "Kabe", "カアバ", "克尔白"],
+    "kuzey_harf": ["K", "N", "ش", "N", "N", "N", "N", "С", "B", "北", "北"],
+    "konum_ac": ["Konum yok. Ravza'yı açıp konum izni ver.", "No location. Open Ravza and allow location.", "لا يوجد موقع. افتح روضة واسمح بالموقع.", "Kein Standort. Ravza öffnen und Standort erlauben.", "Pas de position. Ouvrez Ravza et autorisez la localisation.", "Nessuna posizione. Apri Ravza e consenti la posizione.", "Geen locatie. Open Ravza en sta locatie toe.", "Нет местоположения. Откройте Ravza и разрешите геолокацию.", "Cih tune. Ravza veke û destûra cihê bide.", "位置情報なし。Ravzaを開いて許可してください。", "无位置。请打开Ravza并允许定位。"],
+    "kuzeye_gore": ["kuzeyden", "from north", "من الشمال", "von Nord", "depuis le nord", "da nord", "vanaf noord", "от севера", "ji bakur", "北から", "自北"],
 ]
 func L(_ k: String) -> String {
     guard let v = SOZ[k] else { return k }
@@ -205,6 +211,14 @@ func sayi(_ n: Int) -> String {
     return f.string(from: NSNumber(value: n)) ?? "\(n)"
 }
 
+/// 16 Ara #11920: Kâbe'ye büyük daire başlangıç açısı (kuzeyden saat yönü, derece) ve mesafe (km). Android RavzaWidgetlar.Kible.aciMesafe ile aynı formül.
+func kibleAciMesafe(_ la: Double, _ lo: Double) -> (Double, Double) {
+    let r = Double.pi / 180, la1 = la * r, lo1 = lo * r, la2 = 21.4225 * r, lo2 = 39.8262 * r, d = lo2 - lo1
+    let b = (atan2(sin(d) * cos(la2), cos(la1) * sin(la2) - sin(la1) * cos(la2) * cos(d)) / r + 360).truncatingRemainder(dividingBy: 360)
+    let km = 6371 * acos(max(-1, min(1, sin(la1) * sin(la2) + cos(la1) * cos(la2) * cos(d))))
+    return (b, km)
+}
+
 // MARK: - Veri
 struct Vakitler {
     var saat: [Date] = []      // 6 vakit, bugün
@@ -212,6 +226,7 @@ struct Vakitler {
     var hicriGun = "", hicriAy = "", hicriAyAr = "", hicriYil = "", hicriAyNo = 0
     /// 10 Kas (İbrahim): widget'ta bulunulan yerin adı (mahalle/ilçe/il). Gelmezse son bilinen ad kalır.
     var yerAd = ""
+    var lat: Double? = nil, lon: Double? = nil
     var bos: Bool { saat.count < 6 }
     /// 1 Ara: kerahat aralıkları (baş, bitiş): güneş doğuşu→+45 dk, öğleden 10 dk önce→öğle, akşamdan 45 dk önce→akşam (Ravza src/lib/kerahat.ts).
     var kerahatlar: [(Date, Date)] { bos ? [] : [(saat[1], saat[1].addingTimeInterval(45 * 60)), (saat[2].addingTimeInterval(-10 * 60), saat[2]), (saat[4].addingTimeInterval(-45 * 60), saat[4])] }
@@ -302,7 +317,9 @@ enum Veri {
         var yol = "/api/namaz-vakitleri?yer=1&dil=" + DIL
         if let (la, lo) = konum() {
             yol += "&lat=\(la)&lon=\(lo)&tz=" + (TimeZone.current.identifier.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")
+            v.lat = la; v.lon = lo; paylasim.set(la, forKey: "son_lat"); paylasim.set(lo, forKey: "son_lon")
         }
+        if v.lat == nil, paylasim.object(forKey: "son_lat") != nil { v.lat = paylasim.double(forKey: "son_lat"); v.lon = paylasim.double(forKey: "son_lon") }
         guard let j = await cek(yol, anahtar: "/api/namaz-vakitleri"), let t = j["timings"] as? [String: Any] else { return v }
         if let y = j["yer"] as? [String: Any], let ad = y["ad"] as? String, !ad.isEmpty {
             v.yerAd = ad; paylasim.set(ad, forKey: "yer_ad")
@@ -1884,6 +1901,104 @@ struct Ezkar: Widget {
     }
 }
 
+// MARK: - 24 · Kıble bulucu (ana ekran, Android 10 · KIBLE BULUCU karşılığı)
+private struct KibleIgne: Shape {
+    func path(in rect: CGRect) -> Path {
+        let midX = rect.midX, midY = rect.midY
+        var p = Path()
+        p.move(to: CGPoint(x: midX, y: rect.minY))
+        p.addLine(to: CGPoint(x: midX + 6, y: midY))
+        p.addLine(to: CGPoint(x: midX, y: midY - 4))
+        p.addLine(to: CGPoint(x: midX - 6, y: midY))
+        p.closeSubpath()
+        return p
+    }
+}
+struct KibleBulucuView: View {
+    @Environment(\.widgetFamily) var aile
+    let e: RzEntry
+    var body: some View {
+        let kucuk = aile == .systemSmall
+        let s: CGFloat = kucuk ? 104 : 112
+        VStack(alignment: .leading, spacing: 4) {
+            RzUst(baslik: L("kible_bulucu"), sag: kucuk ? "" : e.v.yerAd)
+            if let la = e.v.lat, let lo = e.v.lon {
+                let (aci, km) = kibleAciMesafe(la, lo)
+                if kucuk {
+                    VStack(spacing: 4) {
+                        Spacer(minLength: 0)
+                        dial(s, aci)
+                        Spacer(minLength: 0)
+                        Text(L("kabe_yon") + " " + String(format: "%.1f°", aci) + " · " + sayi(Int(km.rounded())) + " km")
+                            .font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
+                } else {
+                    HStack(spacing: 16) {
+                        dial(s, aci)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(L("kabe_yon")).font(.system(size: 12, weight: .semibold, design: .serif)).foregroundColor(.rzAltin)
+                            Text(String(format: "%.1f°", aci)).font(.system(size: 30, weight: .bold, design: .serif)).foregroundStyle(rzAltinGrad).monospacedDigit()
+                            Text(L("kuzeye_gore")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.7))
+                            Text(sayi(Int(km.rounded())) + " km").font(.system(size: 14, weight: .semibold)).foregroundColor(.rzKrem)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+            } else {
+                Spacer(minLength: 0)
+                Text(L("konum_ac")).font(.system(size: 12)).foregroundColor(.rzKrem)
+                    .multilineTextAlignment(.center).lineLimit(3)
+                    .frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
+            }
+        }
+        .rzZemin()
+        .widgetURL(URL(string: SITE + "/kible"))
+    }
+    func dial(_ s: CGFloat, _ aci: Double) -> some View {
+        ZStack {
+            Circle().fill(Color.black.opacity(0.35))
+            Circle().stroke(Color.rzAltin.opacity(0.45), lineWidth: 1.2)
+            ForEach(0..<36, id: \.self) { k in
+                Capsule()
+                    .fill(Color.rzKrem.opacity(k % 9 == 0 ? 0.55 : 0.25))
+                    .frame(width: k % 9 == 0 ? 1.5 : 0.9, height: k % 9 == 0 ? 8 : 5)
+                    .offset(y: -s/2 + (k % 9 == 0 ? 6 : 4.5))
+                    .rotationEffect(.degrees(Double(k) * 10))
+            }
+            Text(L("kuzey_harf")).font(.system(size: 9.5, weight: .bold)).foregroundColor(.rzKrem)
+                .offset(y: -s/2 + 17)
+            ZStack {
+                Capsule().fill(Color.rzKrem.opacity(0.25)).frame(width: 6, height: s/2 - 14).offset(y: s/4 - 4)
+                KibleIgne()
+                    .fill(LinearGradient(colors: [Color(red: 1, green: 0.945, blue: 0.77), .rzAltin], startPoint: .top, endPoint: .center))
+                    .frame(width: 12, height: s - 24)
+                    .shadow(color: .rzAltin.opacity(0.5), radius: 4)
+            }
+            .rotationEffect(.degrees(aci))
+            ZStack {
+                RoundedRectangle(cornerRadius: 1.5).fill(Color(red: 0.043, green: 0.082, blue: 0.067))
+                Rectangle().fill(Color.rzAltin).frame(height: 1.3).offset(y: -2)
+                RoundedRectangle(cornerRadius: 1.5).stroke(Color.rzAltin, lineWidth: 1)
+            }
+            .frame(width: 11, height: 11)
+            .rotationEffect(.degrees(-aci))
+            .offset(y: -s/2 + 16)
+            .rotationEffect(.degrees(aci))
+            Circle().fill(Color.rzAltin).frame(width: 7.6, height: 7.6)
+        }
+        .frame(width: s, height: s)
+    }
+}
+struct KibleBulucu: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaKibleBulucu", provider: RzProvider()) { KibleBulucuView(e: $0) }
+            .configurationDisplayName(L("kible_bulucu")).description(L("kible_bulucu_ac"))
+            .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
 @main
 struct RavzaWidgetPaketi: WidgetBundle {
     var body: some Widget {
@@ -1898,6 +2013,7 @@ struct RavzaWidgetPaketi: WidgetBundle {
         DiniGunWidget()
         TumVakitler()
         KibleKisayol()
+        KibleBulucu()
         Cuma()
         Kampanya()
         if #available(iOSApplicationExtension 17.0, *) { Zikirmatik() }

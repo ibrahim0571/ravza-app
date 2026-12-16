@@ -66,6 +66,10 @@ import AppKit
     ciz(KabeCanliView(aile: .systemMedium, e: e), 338, 158, "20_kabe_orta")
     ciz(EzanView(e: e), 338, 158, "21_ezan")
     ciz(EzkarView(e: e), 338, 158, "22_ezkar")
+    // 16 Ara #11920: kıble bulucu (Misakça örneği: 40.31, 27.67)
+    var vkb = e.v; vkb.lat = 40.31; vkb.lon = 27.67
+    ciz(KibleBulucuView(aile: .systemSmall, e: RzEntry(date: Date(), v: vkb, o: e.o)), 158, 158, "23_kible_kucuk")
+    ciz(KibleBulucuView(aile: .systemMedium, e: RzEntry(date: Date(), v: vkb, o: e.o)), 338, 158, "24_kible_orta")
 }
 try? FileManager.default.createDirectory(atPath: "cikti", withIntermediateDirectories: true)
 MainActor.assumeIsolated { calis() }
