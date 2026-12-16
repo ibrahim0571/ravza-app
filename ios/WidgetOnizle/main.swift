@@ -58,6 +58,14 @@ import AppKit
     ciz(YuzukView(e: RzEntry(date: Date(), v: p.ornekVakit(), o: o2)), 158, 158, "15_yuzuk_eski")
     var o3 = oz; o3.yuzukVar = false
     ciz(YuzukView(e: RzEntry(date: Date(), v: p.ornekVakit(), o: o3)), 158, 158, "16_yuzuk_yok")
+    // 16 Ara #11914: Android'de olup iOS'ta olmayan 5 widget (Şerit, Adım, Kâbe Canlı, Ezan, Ezkâr)
+    ciz(SeritView(e: e), 338, 158, "17_serit")
+    var oa = oz; oa.adim = 6420; oa.adimHedef = 10000
+    ciz(AdimView(e: RzEntry(date: Date(), v: p.ornekVakit(), o: oa)), 158, 158, "18_adim")
+    ciz(KabeCanliView(e: e), 158, 158, "19_kabe_kucuk")
+    ciz(KabeCanliView(e: e), 338, 158, "20_kabe_orta")
+    ciz(EzanView(e: e), 338, 158, "21_ezan")
+    ciz(EzkarView(e: e), 338, 158, "22_ezkar")
 }
 try? FileManager.default.createDirectory(atPath: "cikti", withIntermediateDirectories: true)
 MainActor.assumeIsolated { calis() }

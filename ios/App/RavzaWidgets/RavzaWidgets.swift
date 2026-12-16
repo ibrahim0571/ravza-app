@@ -162,6 +162,26 @@ let SOZ: [String: [String]] = [
     "kible_kisa": ["Kıble", "Qibla", "القبلة", "Qibla", "Qibla", "Qibla", "Qibla", "Кибла", "Qible", "キブラ", "朝向"],
     "kible_kilit_ac": ["Kilit ekranından kıble pusulasını aç", "Open the Qibla compass from the lock screen", "افتح بوصلة القبلة من شاشة القفل", "Qibla-Kompass vom Sperrbildschirm öffnen", "Ouvrir la boussole Qibla depuis l'écran verrouillé", "Apri la bussola Qibla dalla schermata di blocco", "Open het Qibla-kompas vanaf het vergrendelscherm", "Открыть компас киблы с экрана блокировки", "Ji ekrana kilîtkirî pûsla qibleyê veke", "ロック画面からキブラコンパスを開く", "从锁屏打开朝向指南针"],
     "kilit": ["Kilit ekranı vakti", "Lock screen prayer", "وقت شاشة القفل", "Sperrbildschirm-Gebet", "Prière écran verrouillé", "Preghiera schermata blocco", "Gebed op vergrendelscherm", "Намаз на экране блокировки", "Nimêja ekrana kilîtkirî", "ロック画面の礼拝", "锁屏礼拜"],
+    "serit": ["Vakit Şeridi", "Prayer Strip", "شريط الصلاة", "Gebetsleiste", "Bandeau prière", "Striscia preghiera", "Gebedsstrook", "Лента намаза", "Şerîta nimêjê", "礼拝ストリップ", "礼拜条"],
+    "serit_ac": ["Sıradaki vakit, kalan süre ve sonraki vakit tek satırda", "Next prayer, time left and the one after in one line", "الصلاة التالية والوقت المتبقي في سطر واحد", "Nächstes Gebet und Restzeit in einer Zeile", "Prochaine prière et temps restant sur une ligne", "Prossima preghiera e tempo rimanente in una riga", "Volgend gebed en resterende tijd op één regel", "Следующий намаз и оставшееся время в одну строку", "Nimêja din û dema mayî di rêzekê de", "次の礼拝と残り時間を1行で", "下次礼拜和剩余时间一行显示"],
+    "sonra": ["Sonra", "Then", "ثم", "Danach", "Ensuite", "Poi", "Daarna", "Затем", "Paşê", "次", "然后"],
+    "adim": ["Adım", "Steps", "الخطوات", "Schritte", "Pas", "Passi", "Stappen", "Шаги", "Gav", "歩数", "步数"],
+    "adim_ac": ["Bugünkü adımın ve hedefin (Ravza adım sayarı)", "Today's steps and goal (Ravza step counter)", "خطواتك اليوم وهدفك", "Heutige Schritte und Ziel", "Vos pas du jour et l'objectif", "Passi di oggi e obiettivo", "Stappen van vandaag en doel", "Шаги за сегодня и цель", "Gavên îro û armanc", "今日の歩数と目標", "今日步数和目标"],
+    "adim_bos": ["Bugün henüz adım yok", "No steps yet today", "لا خطوات بعد اليوم", "Heute noch keine Schritte", "Aucun pas aujourd'hui", "Nessun passo oggi", "Nog geen stappen vandaag", "Сегодня шагов пока нет", "Îro hîn gav tune", "今日はまだ歩数なし", "今天还没有步数"],
+    "kabe_canli": ["Kâbe Canlı", "Kaaba Live", "الكعبة مباشر", "Kaaba live", "Kaaba en direct", "Kaaba in diretta", "Kaaba live", "Кааба онлайн", "Kabe zindî", "カアバ生中継", "克尔白直播"],
+    "kabe_canli_ac": ["Mekke saati, dokununca Kâbe canlı yayını", "Makkah time, tap for the live Kaaba stream", "توقيت مكة، المس للبث المباشر", "Uhrzeit Mekka, tippen für den Livestream", "Heure de La Mecque, touchez pour le direct", "Ora della Mecca, tocca per la diretta", "Tijd in Mekka, tik voor de livestream", "Время в Мекке, нажмите для трансляции", "Dema Mekkeyê, ji bo weşana zindî bitikîne", "マッカの時刻、タップで生中継", "麦加时间，点击观看直播"],
+    "mekke_saati": ["Mekke saati", "Makkah time", "توقيت مكة", "Uhrzeit Mekka", "Heure de La Mecque", "Ora della Mecca", "Tijd in Mekka", "Время в Мекке", "Dema Mekkeyê", "マッカの時刻", "麦加时间"],
+    "izle": ["İzlemek için dokunun", "Tap to watch", "المس للمشاهدة", "Zum Ansehen tippen", "Touchez pour regarder", "Tocca per guardare", "Tik om te kijken", "Нажмите, чтобы смотреть", "Ji bo temaşe bitikîne", "タップして視聴", "点击观看"],
+    "ezan": ["Ezan", "Adhan", "الأذان", "Adhan", "Adhan", "Adhan", "Adhan", "Азан", "Ezan", "アザーン", "宣礼"],
+    "ezan_ac": ["Sıradaki ezan vakti, dokununca ezanı dinle", "Next adhan time, tap to listen", "موعد الأذان التالي، المس للاستماع", "Nächster Adhan, tippen zum Hören", "Prochain adhan, touchez pour écouter", "Prossimo adhan, tocca per ascoltare", "Volgende adhan, tik om te luisteren", "Следующий азан, нажмите, чтобы слушать", "Ezana din, ji bo guhdarî bitikîne", "次のアザーン、タップで再生", "下次宣礼，点击收听"],
+    "dinle": ["Dokun, dinle", "Tap to listen", "اضغط للاستماع", "Tippen zum Hören", "Touchez pour écouter", "Tocca per ascoltare", "Tik om te luisteren", "Нажмите, чтобы слушать", "Bitikîne, guhdarî bike", "タップで再生", "点击收听"],
+    "ezkar_tam": ["Sabah · Akşam Ezkârı", "Morning · Evening Adhkar", "أذكار الصباح والمساء", "Morgen- & Abend-Adhkar", "Adhkar du matin et du soir", "Adhkar mattina e sera", "Ochtend- & avond-adhkar", "Утренние и вечерние азкары", "Ezkarên sibê û êvarê", "朝夕のアズカール", "早晚记念"],
+    "ezkar_ac": ["Sabah ve akşam ezkârın okundu mu", "Whether your morning and evening adhkar are done", "هل قرأت أذكار الصباح والمساء", "Ob Morgen- und Abend-Adhkar erledigt sind", "Vos adhkar du matin et du soir sont-ils faits", "Hai letto gli adhkar di mattina e sera", "Zijn je ochtend- en avond-adhkar gedaan", "Прочитаны ли утренние и вечерние азкары", "Ezkarên sibê û êvarê hatin xwendin?", "朝夕のアズカールは済んだか", "早晚记念是否完成"],
+    "sabah_ez": ["Sabah", "Morning", "الصباح", "Morgen", "Matin", "Mattina", "Ochtend", "Утро", "Sibê", "朝", "早晨"],
+    "aksam_ez": ["Akşam", "Evening", "المساء", "Abend", "Soir", "Sera", "Avond", "Вечер", "Êvar", "夕", "晚上"],
+    "okundu": ["Okundu ✓", "Done ✓", "تمت ✓", "Erledigt ✓", "Fait ✓", "Fatto ✓", "Klaar ✓", "Готово ✓", "Hat xwendin ✓", "完了 ✓", "已完成 ✓"],
+    "sirada": ["Sırada", "Pending", "في الانتظار", "Offen", "En attente", "In attesa", "Open", "Ожидает", "Li bendê", "未完了", "待完成"],
+    "giris_yap": ["Ravza'da giriş yapın", "Sign in to Ravza", "سجّل الدخول إلى روضة", "In Ravza anmelden", "Connectez-vous à Ravza", "Accedi a Ravza", "Log in bij Ravza", "Войдите в Ravza", "Têkeve Ravza", "Ravzaにサインイン", "登录 Ravza"],
 ]
 func L(_ k: String) -> String {
     guard let v = SOZ[k] else { return k }
@@ -224,6 +244,7 @@ struct Ozet {
     var kilinan: Set<String> = [], seri = 0
     var zikirBugun = 0, zikirHedef = 1000
     var sabah = false, aksam = false
+    var adim = 0, adimHedef = 10000
     var hatimAd = "", hatimToplam = 0, hatimBiten = 0
     // Akıllı yüzük (6 Kas): sunucudaki son kayıt. Canlı BLE durumu widget'tan okunamaz.
     var yuzukVar = false, yuzukAd = "", yuzukBugun = 0, yuzukPil = -1
@@ -338,6 +359,7 @@ enum Veri {
         if let n = j["namaz"] as? [String: Any] { o.kilinan = Set((n["kilinan"] as? [String]) ?? []); o.seri = (n["seri"] as? NSNumber)?.intValue ?? 0 }
         if let h = j["hedef"] as? [String: Any] { o.zikirBugun = (h["zikir_bugun"] as? NSNumber)?.intValue ?? 0; o.zikirHedef = max(1, (h["zikir_hedef"] as? NSNumber)?.intValue ?? 1000) }
         if let e = j["ezkar"] as? [String: Any] { o.sabah = ((e["sabah"] as? [String: Any])?["tamam"] as? Bool) ?? false; o.aksam = ((e["aksam"] as? [String: Any])?["tamam"] as? Bool) ?? false }
+        if let a = j["adim"] as? [String: Any] { o.adim = (a["adim"] as? NSNumber)?.intValue ?? 0; o.adimHedef = max(1, (a["hedef"] as? NSNumber)?.intValue ?? 10000) }
         if let h = j["hatim"] as? [String: Any] { o.hatimAd = h["ad"] as? String ?? ""; o.hatimToplam = (h["toplam"] as? NSNumber)?.intValue ?? 0; o.hatimBiten = (h["tamamlanan"] as? NSNumber)?.intValue ?? 0 }
         if let y = j["yuzuk"] as? [String: Any] {
             o.yuzukVar = (y["var"] as? Bool) ?? false
@@ -1645,6 +1667,215 @@ struct EzanCanli: Widget {
     }
 }
 
+// MARK: - 19 · Vakit Şeridi (tek satırda sıradaki vakit + kalan + sonraki)
+struct SeritView: View {
+    @Environment(\.widgetFamily) var aile
+    let e: RzEntry
+    var body: some View {
+        let (i, hedef, _) = e.v.siradaki(e.date)
+        let sonrakiI: Int = { if i == 5 { return 0 }; if i == 0 { return 2 }; return i + 1 }()
+        Group {
+            switch aile {
+            case .accessoryRectangular:
+                if e.v.bos {
+                    Text("—").font(.system(size: 14, weight: .semibold))
+                } else {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("\(L(VAKIT_AD[i])) \(saatYaz(hedef))").font(.system(size: 15, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                        (Text(hedef, style: .timer) + Text(" " + L("kaldi"))).font(.system(size: 13).monospacedDigit()).lineLimit(1)
+                    }
+                }
+            default:
+                Group {
+                    if e.v.bos {
+                        Text("—").font(.system(size: 22, weight: .bold, design: .serif)).foregroundColor(.rzAltin)
+                    } else {
+                        HStack(alignment: .center, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(L(VAKIT_AD[i])).font(.system(size: 17, weight: .bold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
+                                Text(saatYaz(hedef)).font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundColor(.rzKrem.opacity(0.8))
+                            }
+                            Spacer(minLength: 4)
+                            (Text(hedef, style: .timer) + Text(" " + L("kaldi")).font(.system(size: 11, weight: .medium)).foregroundColor(.rzKrem.opacity(0.7)))
+                                .font(.system(size: 22, weight: .bold, design: .rounded).monospacedDigit())
+                                .foregroundColor(.rzAltinP).lineLimit(1).minimumScaleFactor(0.6)
+                                .frame(maxWidth: 150, alignment: .trailing)
+                            Spacer(minLength: 4)
+                            VStack(alignment: .trailing, spacing: 1) {
+                                Text(L("sonra")).font(.system(size: 9.5)).foregroundColor(.rzKrem.opacity(0.6))
+                                Text(L(VAKIT_AD[sonrakiI])).font(.system(size: 13, weight: .semibold, design: .serif)).foregroundColor(.rzAltinP).lineLimit(1).minimumScaleFactor(0.7)
+                                Text(saatYaz(e.v.saat[sonrakiI])).font(.system(size: 11).monospacedDigit()).foregroundColor(.rzKrem.opacity(0.7))
+                            }
+                        }
+                    }
+                }
+                .rzZemin()
+            }
+        }
+        .widgetURL(URL(string: SITE + "/ezan-vakti"))
+    }
+}
+struct Serit: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaSerit", provider: RzProvider()) { SeritView(e: $0) }
+            .configurationDisplayName(L("serit")).description(L("serit_ac"))
+            .supportedFamilies([.systemMedium, .accessoryRectangular])
+    }
+}
+
+// MARK: - 20 · Adım sayarı (Ravza adım sayarı, hedefe göre halka)
+struct AdimView: View {
+    let e: RzEntry
+    var body: some View {
+        let oran = e.o.adimHedef > 0 ? min(1, Double(e.o.adim) / Double(e.o.adimHedef)) : 0
+        VStack(alignment: .leading, spacing: 4) {
+            RzUst(baslik: L("adim"))
+            if !e.o.giris {
+                GirisIste()
+            } else {
+                Spacer(minLength: 0)
+                HStack {
+                    Spacer()
+                    ZStack {
+                        Circle().stroke(Color.rzKrem.opacity(0.12), lineWidth: 7)
+                        Circle().trim(from: 0, to: max(0.001, oran))
+                            .stroke(rzAltinGrad, style: StrokeStyle(lineWidth: 7, lineCap: .round)).rotationEffect(.degrees(-90))
+                        Text(yuzde(oran)).font(.system(size: 12, weight: .bold, design: .rounded).monospacedDigit()).foregroundColor(.rzKrem).lineLimit(1).minimumScaleFactor(0.6).padding(4)
+                    }.frame(width: 68, height: 68)
+                    Spacer()
+                }
+                Text(sayi(e.o.adim)).font(.system(size: 24, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity)
+                Text(e.o.adim == 0 ? L("adim_bos") : sayi(e.o.adimHedef)).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.65)).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
+            }
+        }
+        .rzZemin()
+        .widgetURL(URL(string: SITE + "/adim-sayar"))
+    }
+}
+struct Adim: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaAdim", provider: RzProvider()) { AdimView(e: $0) }
+            .configurationDisplayName(L("adim")).description(L("adim_ac")).supportedFamilies([.systemSmall])
+    }
+}
+
+// MARK: - 21 · Kâbe Canlı (Mekke saati; dakikada bir tazelenen kendi sağlayıcısı)
+struct KabeProvider: TimelineProvider {
+    func placeholder(in context: Context) -> RzEntry { RzEntry(date: Date(), v: Vakitler(), o: Ozet()) }
+    func getSnapshot(in context: Context, completion: @escaping (RzEntry) -> Void) { completion(placeholder(in: context)) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<RzEntry>) -> Void) {
+        let bas = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 / 60).rounded(.down) * 60)
+        var girdiler: [RzEntry] = []
+        for dk in 0..<60 { girdiler.append(RzEntry(date: bas.addingTimeInterval(Double(dk) * 60), v: Vakitler(), o: Ozet())) }
+        completion(Timeline(entries: girdiler, policy: .atEnd))
+    }
+}
+struct KabeCanliView: View {
+    let e: RzEntry
+    var body: some View {
+        let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Riyadh")
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                RzUst(baslik: L("kabe_canli"))
+                HStack(spacing: 3) {
+                    Circle().fill(Color.white).frame(width: 5, height: 5)
+                    Text("LIVE").font(.system(size: 8, weight: .heavy)).foregroundColor(.white)
+                }
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(Capsule().fill(Color.red.opacity(0.85)))
+            }
+            Spacer(minLength: 0)
+            Text(f.string(from: e.date)).font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad).lineLimit(1).minimumScaleFactor(0.6)
+            Text(L("mekke_saati") + " · " + L("izle")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+        }
+        .rzZemin()
+        .widgetURL(URL(string: SITE + "/kabe-canli"))
+    }
+}
+struct KabeCanli: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaKabeCanli", provider: KabeProvider()) { KabeCanliView(e: $0) }
+            .configurationDisplayName(L("kabe_canli")).description(L("kabe_canli_ac"))
+            .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+// MARK: - 22 · Ezan (sıradaki ezan, dokununca ezan sayfası)
+struct EzanView: View {
+    let e: RzEntry
+    var body: some View {
+        let (i, hedef, _) = e.v.siradaki(e.date)
+        let barlar: [CGFloat] = [6, 11, 15, 8, 18, 12, 20, 9, 16, 7, 17, 10, 19, 13, 8, 16, 11, 14, 7, 12]
+        VStack(alignment: .leading, spacing: 5) {
+            RzUst(baslik: L("ezan"), sag: e.v.yerAd)
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(rzAltinGrad)
+                    Image(systemName: "play.fill").font(.system(size: 15, weight: .bold)).foregroundColor(Color(red: 0.1, green: 0.07, blue: 0.02))
+                }.frame(width: 42, height: 42)
+                Text(e.v.bos ? "—" : "\(L(VAKIT_AD[i])) · \(saatYaz(hedef))").font(.system(size: 16, weight: .bold, design: .serif)).foregroundStyle(rzAltinGrad).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 4)
+            }
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(0..<barlar.count, id: \.self) { k in
+                    RoundedRectangle(cornerRadius: 1.5)
+                        .fill(LinearGradient(colors: [.rzPetrol, .rzAltinP], startPoint: .bottom, endPoint: .top))
+                        .frame(height: barlar[k])
+                }
+            }.frame(maxWidth: .infinity, maxHeight: 20, alignment: .bottom)
+            Text(L("dinle")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.65))
+        }
+        .rzZemin()
+        .widgetURL(URL(string: SITE + "/ezan-vakti"))
+    }
+}
+struct Ezan: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaEzan", provider: RzProvider()) { EzanView(e: $0) }
+            .configurationDisplayName(L("ezan")).description(L("ezan_ac")).supportedFamilies([.systemMedium])
+    }
+}
+
+// MARK: - 23 · Sabah · Akşam Ezkârı (okundu mu)
+struct EzkarView: View {
+    let e: RzEntry
+    var body: some View {
+        let aksamMi = !e.v.bos && e.date >= e.v.saat[3]
+        VStack(alignment: .leading, spacing: 5) {
+            RzUst(baslik: L("ezkar_tam"), sag: aksamMi ? L("aksam_ez") : L("sabah_ez"))
+            if !e.o.giris {
+                GirisIste()
+            } else {
+                Spacer(minLength: 0)
+                HStack(spacing: 8) {
+                    kart(L("sabah_ez"), e.o.sabah, aktif: !e.v.bos && e.date < e.v.saat[3])
+                    kart(L("aksam_ez"), e.o.aksam, aktif: aksamMi)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .rzZemin()
+        .widgetURL(URL(string: SITE + "/sabah-aksam-ezkari"))
+    }
+    func kart(_ ad: String, _ tamam: Bool, aktif: Bool) -> some View {
+        VStack(spacing: 4) {
+            Text(ad).font(.system(size: 12, weight: .semibold, design: .serif)).foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.7)
+            Text(tamam ? L("okundu") : L("sirada")).font(.system(size: 13, weight: .bold)).foregroundColor(tamam ? .rzAltinP : .rzKrem).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.rzKrem.opacity(0.08)))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(aktif ? Color.rzAltin.opacity(0.8) : Color.clear, lineWidth: 1))
+    }
+}
+struct Ezkar: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaEzkar", provider: RzProvider()) { EzkarView(e: $0) }
+            .configurationDisplayName(L("ezkar_tam")).description(L("ezkar_ac")).supportedFamilies([.systemMedium])
+    }
+}
+
 @main
 struct RavzaWidgetPaketi: WidgetBundle {
     var body: some Widget {
@@ -1662,6 +1893,11 @@ struct RavzaWidgetPaketi: WidgetBundle {
         Cuma()
         Kampanya()
         if #available(iOSApplicationExtension 17.0, *) { Zikirmatik() }
+        Serit()
+        Adim()
+        KabeCanli()
+        Ezan()
+        Ezkar()
         Oruc()
         Hatim()
         Yuzuk()
