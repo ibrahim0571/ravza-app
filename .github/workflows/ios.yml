@@ -132,6 +132,11 @@ jobs:
           for CIHAZ in "iPad Air 11-inch (M3)"; do
             DT=$(xcrun simctl list devicetypes -j | python3 -c "import sys,json;a='$CIHAZ';d=[x for x in json.load(sys.stdin)['devicetypes'] if x['name']==a] ;print(d[0]['identifier'] if d else '')")
             [ -z "$DT" ] && { echo "cihaz tipi yok: $CIHAZ"; continue; }
+            # 16 Ara: son runtime iPhone'a özel olabiliyor (iOS-27-2-iPhone19-4) → iPad "Incompatible device" (403).
+            # Bu cihaz tipini destekleyen en yeni iOS runtime'ı seç.
+            RT=$(xcrun simctl list runtimes -j | python3 -c "import sys,json;dt='$DT';r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable'] and any(s.get('identifier')==dt for s in x.get('supportedDeviceTypes',[]))];print(r[-1]['identifier'] if r else '')")
+            [ -z "$RT" ] && { echo "uyumlu runtime yok: $CIHAZ"; continue; }
+            echo "runtime ($CIHAZ): $RT"
             echo "== $CIHAZ"; date
             U=$(xcrun simctl create "test" "$DT" "$RT"); xcrun simctl boot "$U"; z 300 xcrun simctl bootstatus "$U" -b >/dev/null || echo "bootstatus zaman asimi"
             z 180 xcrun simctl install "$U" "$APP" || { echo "install zaman asimi"; HATA=1; continue; }
