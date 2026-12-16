@@ -1772,19 +1772,26 @@ struct KabeProvider: TimelineProvider {
     }
 }
 struct KabeCanliView: View {
+    @Environment(\.widgetFamily) var aile
     let e: RzEntry
     /// Mekke saati (ViewBuilder içinde atama yapılamaz: biçimlendirici ayrı özellikte)
     var mekke: String { let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Riyadh"); return f.string(from: e.date) }
+    var rozet: some View {
+        HStack(spacing: 3) {
+            Circle().fill(Color.white).frame(width: 5, height: 5)
+            Text("LIVE").font(.system(size: 8, weight: .heavy)).foregroundColor(.white)
+        }
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(Capsule().fill(Color.red.opacity(0.85)))
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            // 16 Ara: küçük boyda rozet başlığı kesiyordu ("Kâbe Ca...") → rozet alt satırda
+            if aile == .systemSmall {
                 RzUst(baslik: L("kabe_canli"))
-                HStack(spacing: 3) {
-                    Circle().fill(Color.white).frame(width: 5, height: 5)
-                    Text("LIVE").font(.system(size: 8, weight: .heavy)).foregroundColor(.white)
-                }
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(Capsule().fill(Color.red.opacity(0.85)))
+                rozet
+            } else {
+                HStack(spacing: 6) { RzUst(baslik: L("kabe_canli")); rozet }
             }
             Spacer(minLength: 0)
             Text(mekke).font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad).lineLimit(1).minimumScaleFactor(0.6)
