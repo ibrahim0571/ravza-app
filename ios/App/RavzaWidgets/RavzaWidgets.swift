@@ -1773,8 +1773,9 @@ struct KabeProvider: TimelineProvider {
 }
 struct KabeCanliView: View {
     let e: RzEntry
+    /// Mekke saati (ViewBuilder içinde atama yapılamaz: biçimlendirici ayrı özellikte)
+    var mekke: String { let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Riyadh"); return f.string(from: e.date) }
     var body: some View {
-        let f = DateFormatter(); f.dateFormat = "HH:mm"; f.timeZone = TimeZone(identifier: "Asia/Riyadh")
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 RzUst(baslik: L("kabe_canli"))
@@ -1786,7 +1787,7 @@ struct KabeCanliView: View {
                 .background(Capsule().fill(Color.red.opacity(0.85)))
             }
             Spacer(minLength: 0)
-            Text(f.string(from: e.date)).font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad).lineLimit(1).minimumScaleFactor(0.6)
+            Text(mekke).font(.system(size: 38, weight: .bold, design: .rounded).monospacedDigit()).foregroundStyle(rzAltinGrad).lineLimit(1).minimumScaleFactor(0.6)
             Text(L("mekke_saati") + " · " + L("izle")).font(.system(size: 10)).foregroundColor(.rzKrem.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 0)
         }
