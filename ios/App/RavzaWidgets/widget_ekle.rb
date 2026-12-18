@@ -11,6 +11,10 @@ ag = proj.main_group.find_subpath('App', false)
 unless ag.files.any? { |f| f.path == 'RavzaWidgetJeton.swift' }
   app.add_file_references([ag.new_reference('RavzaWidgetJeton.swift')])
 end
+# 18 Ara #12039: uygulama içi sosyal giriş penceresi (ASWebAuthenticationSession), RavzaKopruVC kaydeder
+unless ag.files.any? { |f| f.path == 'RavzaAuthPlugin.swift' }
+  app.add_file_references([ag.new_reference('RavzaAuthPlugin.swift')])
+end
 ag.new_reference('App.entitlements') unless ag.files.any? { |f| f.path == 'App.entitlements' }
 app.build_configurations.each { |c| c.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'App/App.entitlements' }
 ext = proj.new_target(:app_extension, 'RavzaWidgets', :ios, '16.0')
