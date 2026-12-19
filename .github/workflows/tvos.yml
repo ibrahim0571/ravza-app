@@ -42,15 +42,20 @@ jobs:
             -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee derle.log | grep -E "error:|warning: unre|BUILD" || true
           grep -q "BUILD SUCCEEDED" derle.log || { grep -E "error:" -A3 derle.log | head -80; exit 1; }
           APP=$(ls -d dd/Build/Products/Debug-appletvsimulator/*.app | head -1)
-          RT=$(xcrun simctl list runtimes | grep -i tvos | tail -1 | grep -oE "com.apple.CoreSimulator.SimRuntime.tvOS[^ ]*")
+          xcrun simctl list runtimes | grep -i tvos || true
+          # 19 Ara: yalnız kullanılabilir (unavailable olmayan) tvOS çalışma zamanı; ad 'tvOS-27-2' gibi
+          RT=$(xcrun simctl list runtimes | grep -i "tvos" | grep -v -i unavailable | tail -1 | grep -oE "com.apple.CoreSimulator.SimRuntime.tvOS[^ )]*")
           # 19 Ara: xcode-27 makinesinde son tip (Apple TV 4K 1080p) tvOS 27.2 ile 'Incompatible device' (403) → tipleri sırayla dene
           U=""
-          for DT in $(xcrun simctl list devicetypes | grep -i "Apple TV" | grep -oE "com.apple.CoreSimulator.SimDeviceType[^)]*" | tac); do
+          # önce makinede hazır, kullanılabilir bir Apple TV cihazı varsa onu kullan
+          HAZIR=$(xcrun simctl list devices available | grep -i "Apple TV" | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}" | head -1)
+          if [ -n "$HAZIR" ] && xcrun simctl boot "$HAZIR" 2>/dev/null; then U=$HAZIR; echo "hazir cihaz=$HAZIR"; fi
+          [ -n "$U" ] || for DT in $(xcrun simctl list devicetypes | grep -i "Apple TV" | grep -oE "com.apple.CoreSimulator.SimDeviceType[^)]*" | tac); do
             U=$(xcrun simctl create RavzaTV "$DT" "$RT" 2>/dev/null) || { U=""; continue; }
             if xcrun simctl boot "$U" 2>/dev/null; then echo "runtime=$RT tip=$DT"; break; fi
             xcrun simctl delete "$U" 2>/dev/null; U=""
           done
-          [ -n "$U" ] || { echo "uyumlu Apple TV simulatoru yok"; xcrun simctl list devicetypes | grep -i tv; exit 1; }
+          [ -n "$U" ] || { echo "uyumlu Apple TV simulatoru yok (RT=$RT)"; xcrun simctl create Deneme "com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K" "$RT" || true; xcrun simctl list devices | grep -i -A2 tvos | head -20; exit 1; }
           sleep 25
           xcrun simctl install "$U" "$APP"
           mkdir -p cikti
