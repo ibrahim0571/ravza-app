@@ -16,7 +16,7 @@ on:
       surum: { description: 'MARKETING_VERSION', required: false, default: '1.0.0' }
 jobs:
   tvos:
-    runs-on: macos-15
+    runs-on: xcode-27  # ITMS-90994 (19 Ara 2026): Nisan 2027den itibaren tvOS 27 SDK zorunlu; build 14 tvOS 26.2 SDK ile derlenmisti (iOS ITMS-90725 ile ayni cozum)
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
