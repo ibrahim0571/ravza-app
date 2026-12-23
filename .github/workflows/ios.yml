@@ -19,7 +19,8 @@ on:
 
 jobs:
   build:
-    runs-on: xcode-27  # ITMS-90725: Nisan 2027den itibaren iOS 27 SDK zorunlu (8 Ara 2026)
+    # imzali (magaza) xcode-27: ITMS-90725, Nisan 2027den itibaren iOS 27 SDK zorunlu. imzasiz deneme macos-26: 24 Ara xcode-27 iki kez makine bulamadi
+    runs-on: ${{ github.event.inputs.mod == 'imzali' && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
