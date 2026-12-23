@@ -188,6 +188,7 @@ let SOZ: [String: [String]] = [
     "kuzey_harf": ["K", "N", "ش", "N", "N", "N", "N", "С", "B", "北", "北"],
     "konum_ac": ["Konum yok. Ravza'yı açıp konum izni ver.", "No location. Open Ravza and allow location.", "لا يوجد موقع. افتح روضة واسمح بالموقع.", "Kein Standort. Ravza öffnen und Standort erlauben.", "Pas de position. Ouvrez Ravza et autorisez la localisation.", "Nessuna posizione. Apri Ravza e consenti la posizione.", "Geen locatie. Open Ravza en sta locatie toe.", "Нет местоположения. Откройте Ravza и разрешите геолокацию.", "Cih tune. Ravza veke û destûra cihê bide.", "位置情報なし。Ravzaを開いて許可してください。", "无位置。请打开Ravza并允许定位。"],
     "kuzeye_gore": ["kuzeyden", "from north", "من الشمال", "von Nord", "depuis le nord", "da nord", "vanaf noord", "от севера", "ji bakur", "北から", "自北"],
+    "once_metin": ["%d dakika kaldı", "%d minutes left", "بقي %d دقيقة", "noch %d Minuten", "encore %d minutes", "mancano %d minuti", "nog %d minuten", "осталось %d мин.", "%d deqîqe ma", "あと%d分", "还剩%d分钟"],
 ]
 func L(_ k: String) -> String {
     guard let v = SOZ[k] else { return k }
@@ -415,10 +416,11 @@ struct RzEntry: TimelineEntry {
 enum EzanYerel {
     static func kur(_ v: Vakitler) {
         guard v.saat.count == 6 else { return }
+        let once = Int(RzJeton.oku("ravza.ezan.once") ?? "") ?? 0
         let m = UNUserNotificationCenter.current()
         m.getNotificationSettings { a in
             guard a.authorizationStatus == .authorized || a.authorizationStatus == .provisional || a.authorizationStatus == .ephemeral else { return }
-            let kimlikler = (0..<10).map { "ravza.ezan.\($0)" }
+            let kimlikler = (0..<10).map { "ravza.ezan.\($0)" } + (0..<10).map { "ravza.once.\($0)" }
             m.removePendingNotificationRequests(withIdentifiers: kimlikler)
             let simdi = Date(); var sira = 0
             let ar = ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"]
@@ -435,6 +437,18 @@ enum EzanYerel {
                     c.userInfo = ["url": SITE + "/ezan-vakti"]
                     let bil = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: t)
                     m.add(UNNotificationRequest(identifier: "ravza.ezan.\(sira)", content: c, trigger: UNCalendarNotificationTrigger(dateMatching: bil, repeats: false)))
+                    if once > 0 {
+                        let ht = t.addingTimeInterval(-Double(once) * 60)
+                        if ht > simdi {
+                            let hc = UNMutableNotificationContent()
+                            hc.title = "⏳ " + L(VAKIT_AD[i]) + " · " + f.string(from: t)
+                            hc.body = L("once_metin", once)
+                            hc.sound = UNNotificationSound(named: UNNotificationSoundName("zil_klasik.caf"))
+                            hc.userInfo = ["url": SITE + "/ezan-vakti"]
+                            let hbil = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: ht)
+                            m.add(UNNotificationRequest(identifier: "ravza.once.\(sira)", content: hc, trigger: UNCalendarNotificationTrigger(dateMatching: hbil, repeats: false)))
+                        }
+                    }
                     sira += 1
                 }
             }

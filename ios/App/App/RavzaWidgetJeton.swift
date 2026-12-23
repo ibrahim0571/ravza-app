@@ -23,6 +23,13 @@ enum RzAnahtar {
         ekle[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
         SecItemAdd(ekle as CFDictionary, nil)
     }
+    static func okuHesap(_ hesap: String) -> String? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: hesap,
+                                kSecAttrAccessGroup as String: grup, kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        var out: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
 }
 
 @objc(RavzaWidgetJeton)
@@ -40,6 +47,7 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "aktiviteBitir", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ezanAktivite", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "ezanAktiviteBitir", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "vakitAyar", returnType: CAPPluginReturnPromise),
     ]
     @objc func ayarla(_ call: CAPPluginCall) {
         RzAnahtar.yaz(call.getString("jeton"))
@@ -132,6 +140,18 @@ public class RavzaWidgetJeton: CAPPlugin, CAPBridgedPlugin {
         }
         #endif
         call.resolve(["ok": false])
+    }
+    @objc func vakitAyar(_ call: CAPPluginCall) {
+        if let ham = call.getInt("once_dk") {
+            let n = [0, 5, 10, 15, 20, 30, 45].contains(ham) ? ham : 0
+            RzAnahtar.yazHesap("ravza.ezan.once", String(n))
+            WidgetCenter.shared.reloadAllTimelines()
+        }
+        let once = Int(RzAnahtar.okuHesap("ravza.ezan.once") ?? "") ?? 0
+        WidgetCenter.shared.getCurrentConfigurations { sonuc in
+            let varMi = (try? sonuc.get())?.isEmpty == false
+            call.resolve(["once_dk": once, "sessiz_dk": 0, "sessiz_destek": false, "widget_var": varMi])
+        }
     }
     @objc func yenile(_ call: CAPPluginCall) {
         WidgetCenter.shared.reloadAllTimelines()
