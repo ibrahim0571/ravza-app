@@ -39,6 +39,10 @@ import AppKit
     ciz(DiniGunView(aile: .systemMedium, e: ed), 338, 158, "2c_dini_gunler_orta")
     ciz(DiniGunView(aile: .systemSmall, e: ed), 158, 158, "1c_dini_gunler_kucuk")
     ciz(HalkaView(aile: .systemSmall, e: e), 158, 158, "3_halka")
+    // 24 Ara (#12847): Buyuk Geri Sayim (widgetFamily ortam degeri salt okunur: her boy varsayilan yerlesimle cizilir)
+    ciz(BuyukSayacView(e: e), 158, 158, "3d_buyuk_kucuk")
+    ciz(BuyukSayacView(e: e), 338, 158, "3e_buyuk_orta")
+    ciz(BuyukSayacView(e: e), 338, 354, "3f_buyuk_buyuk")
     // 2 Ara (#9207): kilit ekranı (iPhone 15/16 ölçüsü: dikdörtgen 172x76 pt, yuvarlak 76 pt), widget çerçevesi siyah kilit ekranı gibi
     ciz(TumVakitView(e: e).foregroundColor(.white), 196, 100, "3b_kilit_tum_vakitler")
     ciz(KibleKisayolView(e: e).foregroundColor(.white), 100, 100, "3c_kilit_kible")
