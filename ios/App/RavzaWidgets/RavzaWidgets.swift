@@ -164,6 +164,8 @@ let SOZ: [String: [String]] = [
     "kilit": ["Kilit ekranı vakti", "Lock screen prayer", "وقت شاشة القفل", "Sperrbildschirm-Gebet", "Prière écran verrouillé", "Preghiera schermata blocco", "Gebed op vergrendelscherm", "Намаз на экране блокировки", "Nimêja ekrana kilîtkirî", "ロック画面の礼拝", "锁屏礼拜"],
     "serit": ["Vakit Şeridi", "Prayer Strip", "شريط الصلاة", "Gebetsleiste", "Bandeau prière", "Striscia preghiera", "Gebedsstrook", "Лента намаза", "Şerîta nimêjê", "礼拝ストリップ", "礼拜条"],
     "serit_ac": ["Sıradaki vakit, kalan süre ve sonraki vakit tek satırda", "Next prayer, time left and the one after in one line", "الصلاة التالية والوقت المتبقي في سطر واحد", "Nächstes Gebet und Restzeit in einer Zeile", "Prochaine prière et temps restant sur une ligne", "Prossima preghiera e tempo rimanente in una riga", "Volgend gebed en resterende tijd op één regel", "Следующий намаз и оставшееся время в одну строку", "Nimêja din û dema mayî di rêzekê de", "次の礼拝と残り時間を1行で", "下次礼拜和剩余时间一行显示"],
+    "buyuk": ["Büyük Geri Sayım", "Large Countdown", "عد تنازلي كبير", "Großer Countdown", "Grand compte à rebours", "Conto alla Rovescia Grande", "Grote Aftelling", "Крупный обратный отсчёт", "Jimartina Mezin", "大きなカウントダウン", "大型倒计时"],
+    "buyuk_ac": ["Sıradaki vakte kalan süre, uzaktan okunacak boyda", "Time left to the next prayer, large enough to read from afar", "الوقت المتبقي للصلاة التالية، بحجم كبير للقراءة من بعيد", "Verbleibende Zeit bis zum nächsten Gebet, aus der Ferne lesbar", "Temps restant avant la prière, lisible de loin", "Tempo fino alla prossima preghiera, leggibile da lontano", "Tijd tot volgende gebed, groot genoeg om van ver te lezen", "Время до следующего намаза, крупно, чтобы читать издалека", "Demê mayî ji nimêja din re, mezin ji bo xwendina ji dûrî", "次の礼拝までの残り時間を遠くから読める大きなサイズで表示", "距离下次礼拜的时间，字体大到可远距离阅读"],
     "sonra": ["Sonra", "Then", "ثم", "Danach", "Ensuite", "Poi", "Daarna", "Затем", "Paşê", "次", "然后"],
     "adim": ["Adım", "Steps", "الخطوات", "Schritte", "Pas", "Passi", "Stappen", "Шаги", "Gav", "歩数", "步数"],
     "adim_ac": ["Bugünkü adımın ve hedefin (Ravza adım sayarı)", "Today's steps and goal (Ravza step counter)", "خطواتك اليوم وهدفك", "Heutige Schritte und Ziel", "Vos pas du jour et l'objectif", "Passi di oggi e obiettivo", "Stappen van vandaag en doel", "Шаги за сегодня и цель", "Gavên îro û armanc", "今日の歩数と目標", "今日步数和目标"],
@@ -733,6 +735,49 @@ struct Halka: View {
         }
     }
 }
+// MARK: - Büyük Geri Sayım (24 Ara 2026, #12847)
+// Sıradaki vakte kalan süre, uzaktan okunacak boyda büyük sayaç (küçük/orta/büyük + kilit ekranı).
+struct BuyukSayacView: View {
+    @Environment(\.widgetFamily) var aile
+    let e: RzEntry
+    var body: some View {
+        let (i, hedef, onceki) = e.v.siradaki(e.date)
+        switch aile {
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Text("\(L(VAKIT_AD[i])) \(saatYaz(hedef))").font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(hedef, style: .timer).font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.5)
+            }
+            .widgetURL(URL(string: SITE + "/ezan-vakti"))
+        default:
+            let ust: CGFloat = aile == .systemSmall ? 13 : (aile == .systemMedium ? 18 : 24)
+            VStack(spacing: 4) {
+                Text("\(L(VAKIT_AD[i])) · \(saatYaz(hedef))")
+                    .font(.system(size: ust, weight: .bold, design: .serif))
+                    .foregroundColor(.rzAltin).lineLimit(1).minimumScaleFactor(0.6)
+                Text(hedef, style: .timer)
+                    .font(.system(size: 120, weight: .bold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(rzAltinGrad)
+                    .multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if onceki < hedef {
+                    ProgressView(timerInterval: onceki...hedef, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
+                        .tint(.rzAltinP)
+                }
+            }
+            .rzZemin()
+            .widgetURL(URL(string: SITE + "/ezan-vakti"))
+        }
+    }
+}
+struct BuyukSayac: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "RavzaBuyukSayac", provider: RzProvider()) { BuyukSayacView(e: $0) }
+            .configurationDisplayName(L("buyuk")).description(L("buyuk_ac"))
+            .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
+    }
+}
+
 struct VakitHalka: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "RavzaVakitHalka", provider: RzProvider()) { HalkaView(e: $0) }
@@ -2018,6 +2063,7 @@ struct RavzaWidgetPaketi: WidgetBundle {
     var body: some Widget {
         VakitPanel()
         VakitPano()
+        BuyukSayac()
         VakitHalka()
         NamazTakip()
         Hedefler()
