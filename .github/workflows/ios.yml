@@ -139,13 +139,23 @@ jobs:
             [ -z "$RT" ] && { echo "uyumlu runtime yok: $CIHAZ"; continue; }
             echo "runtime ($CIHAZ): $RT"
             echo "== $CIHAZ"; date
-            U=$(xcrun simctl create "test" "$DT" "$RT"); xcrun simctl boot "$U"; z 300 xcrun simctl bootstatus "$U" -b >/dev/null || echo "bootstatus zaman asimi"
-            z 180 xcrun simctl install "$U" "$APP" || { echo "install zaman asimi"; HATA=1; continue; }
-            z 60 xcrun simctl launch "$U" com.ibrahimaktas.ravza || echo "launch hata/zaman asimi"; sleep 20
-            if xcrun simctl spawn "$U" launchctl list | grep -q "UIKitApplication:com.ibrahimaktas.ravza"; then echo "ACILIS_OK $CIHAZ"
-            else echo "ACILIS_COKTU $CIHAZ"; HATA=1; ls ~/Library/Logs/DiagnosticReports/ | grep -i App | tail -3; fi
-            xcrun simctl io "$U" screenshot "acilis_$(echo $CIHAZ | tr -dc 'A-Za-z0-9').png" || true
-            z 60 xcrun simctl shutdown "$U" || true; z 60 xcrun simctl delete "$U" || true
+            # 24 Ara: uygulama açıldıktan sonra SİMÜLATÖR kendiliğinden kapanınca "ACILIS_COKTU" yazıyordu (cihaz Booted değil).
+            # Artık cihaz ayakta değilse uygulama suçlanmaz, simülatör yeniden kurulup en çok 3 kez denenir. Cihaz ayakta + süreç yok = gerçek çökme.
+            SONUC=OLCULEMEDI
+            for DENEME in 1 2 3; do
+              U=$(xcrun simctl create "test$DENEME" "$DT" "$RT"); xcrun simctl boot "$U"; z 300 xcrun simctl bootstatus "$U" -b >/dev/null || echo "bootstatus zaman asimi"
+              if z 180 xcrun simctl install "$U" "$APP"; then
+                z 60 xcrun simctl launch "$U" com.ibrahimaktas.ravza || echo "launch hata/zaman asimi"; sleep 20
+                SUREC=$(xcrun simctl spawn "$U" launchctl list 2>/dev/null | grep -c "UIKitApplication:com.ibrahimaktas.ravza" || true)
+                AYAKTA=$(xcrun simctl list devices | grep "$U" | grep -c Booted || true)
+                echo "deneme $DENEME: surec=$SUREC ayakta=$AYAKTA"
+                if [ "$SUREC" -gt 0 ]; then SONUC=OK; elif [ "$AYAKTA" -gt 0 ]; then SONUC=COKTU; ls ~/Library/Logs/DiagnosticReports/ | grep -i App | tail -3 || true; fi
+                [ "$SONUC" = OLCULEMEDI ] || z 90 xcrun simctl io "$U" screenshot "acilis_$(echo $CIHAZ | tr -dc 'A-Za-z0-9').png" || true
+              else echo "install zaman asimi"; fi
+              z 60 xcrun simctl shutdown "$U" || true; z 60 xcrun simctl delete "$U" || true
+              [ "$SONUC" = OLCULEMEDI ] || break
+            done
+            echo "ACILIS_$SONUC $CIHAZ"; [ "$SONUC" = OK ] || HATA=1
           done
           exit $HATA
 
