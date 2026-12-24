@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 jobs:
   onizle:
-    runs-on: xcode-27  # ITMS-90725: Nisan 2027den itibaren iOS 27 SDK zorunlu (8 Ara 2026)
+    runs-on: macos-26  # yalniz macOS cizimi, magazaya gitmez; xcode-27 kuyrugu 23 Ara 2026dan beri makine vermiyor
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
