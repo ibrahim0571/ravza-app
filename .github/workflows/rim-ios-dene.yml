@@ -27,6 +27,7 @@ jobs:
           xcrun simctl launch $D com.ibrahimaktas.rim; sleep 25; xcrun simctl io $D screenshot acilis.png
           xcrun simctl terminate $D com.ibrahimaktas.rim; xcrun simctl spawn $D defaults write com.ibrahimaktas.rim rim_secure -bool true
           xcrun simctl launch $D com.ibrahimaktas.rim; sleep 25; xcrun simctl io $D screenshot korumali.png
+          xcrun simctl spawn $D log show --last 3m --style compact --predicate 'eventMessage CONTAINS "RIMKORUMA"' | tail -12
           xcrun simctl spawn $D launchctl list | grep ibrahimaktas || echo "UYGULAMA KAPANDI"
       - uses: actions/upload-artifact@v4
         if: always()
