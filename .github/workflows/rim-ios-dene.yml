@@ -1,0 +1,33 @@
+name: "RIM iOS deneme (imzasiz simulator derlemesi, yukleme YOK)"
+on:
+  workflow_dispatch: {}
+jobs:
+  dene:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: ibrahim0571/rim-app, token: "${{ secrets.RIM_REPO_TOKEN }}" }
+      - run: sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"; xcodebuild -version
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install --no-audit --no-fund
+      - run: bash scripts/ios_hazirla.sh 1.0.7 ${{ github.run_number }} uye
+      - working-directory: ios/App
+        run: |
+          sed -i '' -E "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" Podfile || true
+          pod install | tail -3
+          find . -name project.pbxproj -exec sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = (1[0-4]|[0-9])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' {} +
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning: .*Rim|BUILD" | sort -u | head -40
+      - name: Ac ve ekrani cek
+        run: |
+          A=$(find ios/App/build/Build/Products -name App.app | head -1); D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b; xcrun simctl install $D "$A"
+          xcrun simctl launch $D com.ibrahimaktas.rim; sleep 25; xcrun simctl io $D screenshot acilis.png
+          xcrun simctl terminate $D com.ibrahimaktas.rim; xcrun simctl spawn $D defaults write com.ibrahimaktas.rim rim_secure -bool true
+          xcrun simctl launch $D com.ibrahimaktas.rim; sleep 25; xcrun simctl io $D screenshot korumali.png
+          xcrun simctl spawn $D launchctl list | grep ibrahimaktas || echo "UYGULAMA KAPANDI"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rim-ios-deneme, path: "*.png", retention-days: 5 }
