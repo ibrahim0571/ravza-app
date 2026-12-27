@@ -23,6 +23,7 @@ jobs:
           set -o pipefail
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning: .*Rim|BUILD" | sort -u | head -40
       - name: Ac ve ekrani cek
+        timeout-minutes: 14
         run: |
           A=$(find ios/App/build/Build/Products -name App.app | head -1); D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b; xcrun simctl install $D "$A"
