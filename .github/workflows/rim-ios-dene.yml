@@ -1,13 +1,15 @@
 name: "RIM iOS deneme (imzasiz simulator derlemesi, yukleme YOK)"
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      kaynak: { description: 'rim-app dal ya da tam commit', required: false, default: 'main' }
 jobs:
   dene:
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-        with: { repository: ibrahim0571/rim-app, token: "${{ secrets.RIM_REPO_TOKEN }}" }
+        with: { repository: ibrahim0571/rim-app, token: "${{ secrets.RIM_REPO_TOKEN }}", ref: "${{ github.event.inputs.kaynak || 'main' }}" }
       - run: sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"; xcodebuild -version
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
