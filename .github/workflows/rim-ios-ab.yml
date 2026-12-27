@@ -24,7 +24,8 @@ jobs:
             xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" ); done
       - name: Ac ve olc
         run: |
-          sinir() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; local c=$?; [ $c -eq 0 ] || echo "SINIR/HATA $c: $*"; return 0; }
+          set +e; set +o pipefail
+          sinir() { local s=$1 c=0; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@" || c=$?; [ $c -eq 0 ] || echo "SINIR/HATA $c: $*"; return 0; }
           D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
           sinir 300 xcrun simctl boot $D; sinir 420 xcrun simctl bootstatus $D -b | tail -1
           for tur in 1 2; do for k in eski yeni; do
