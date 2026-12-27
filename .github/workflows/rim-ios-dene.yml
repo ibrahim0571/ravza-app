@@ -26,11 +26,12 @@ jobs:
         run: |
           A=$(find ios/App/build/Build/Products -name App.app | head -1); D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b; xcrun simctl install $D "$A"
-          xcrun simctl launch $D com.ibrahimaktas.rim; sleep 25; xcrun simctl io $D screenshot acilis.png
-          xcrun simctl terminate $D com.ibrahimaktas.rim; xcrun simctl spawn $D defaults write com.ibrahimaktas.rim rim_secure -bool true
-          xcrun simctl launch $D com.ibrahimaktas.rim; sleep 25; xcrun simctl io $D screenshot korumali.png
-          xcrun simctl spawn $D log show --last 3m --style compact --predicate 'eventMessage CONTAINS "RIMKORUMA"' | tail -12
+          curl -s -o /dev/null -m 20 -w 'site %{http_code} %{time_total}\n' https://rim.ibrahimaktas.com/ || true
+          xcrun simctl launch $D com.ibrahimaktas.rim
+          sleep 25; xcrun simctl io $D screenshot acilis_025.png; sleep 35; xcrun simctl io $D screenshot acilis_060.png; sleep 60; xcrun simctl io $D screenshot acilis_120.png
+          xcrun simctl openurl $D 'https://rim.ibrahimaktas.com/?katil=deneme-yok' || true; sleep 30; xcrun simctl io $D screenshot link_030.png
           xcrun simctl spawn $D launchctl list | grep ibrahimaktas || echo "UYGULAMA KAPANDI"
+          xcrun simctl spawn $D log show --last 5m --style compact --predicate 'process == "App" AND (messageType == error OR messageType == fault)' | tail -25 | cut -c1-240 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: rim-ios-deneme, path: "*.png", retention-days: 5 }
