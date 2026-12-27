@@ -1,0 +1,39 @@
+name: "RIM iOS A/B (iki kaynak, ayni makine, yukleme YOK)"
+on:
+  workflow_dispatch:
+    inputs:
+      eski: { description: 'onceki commit', required: true }
+      yeni: { description: 'yeni commit', required: true }
+jobs:
+  ab:
+    runs-on: xcode-27
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: ibrahim0571/rim-app, token: "${{ secrets.RIM_REPO_TOKEN }}", ref: "${{ github.event.inputs.eski }}", path: eski }
+      - uses: actions/checkout@v4
+        with: { repository: ibrahim0571/rim-app, token: "${{ secrets.RIM_REPO_TOKEN }}", ref: "${{ github.event.inputs.yeni }}", path: yeni }
+      - run: sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"; xcodebuild -version
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Derle
+        run: |
+          for k in eski yeni; do ( cd $k; npm install --no-audit --no-fund >/dev/null; bash scripts/ios_hazirla.sh 1.0.7 ${{ github.run_number }} uye >/dev/null; cd ios/App
+            sed -i '' -E "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" Podfile || true; pod install | tail -1
+            find . -name project.pbxproj -exec sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = (1[0-4]|[0-9])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' {} +
+            xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" ); done
+      - name: Ac ve olc
+        run: |
+          sinir() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; local c=$?; [ $c -eq 0 ] || echo "SINIR/HATA $c: $*"; return 0; }
+          D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
+          sinir 300 xcrun simctl boot $D; sinir 420 xcrun simctl bootstatus $D -b | tail -1
+          for tur in 1 2; do for k in eski yeni; do
+            A=$(find $k/ios/App/build/Build/Products -name App.app | head -1)
+            sinir 60 xcrun simctl terminate $D com.ibrahimaktas.rim; sinir 60 xcrun simctl uninstall $D com.ibrahimaktas.rim; sinir 120 xcrun simctl install $D "$A"
+            B=$(date +%s); sinir 90 xcrun simctl launch $D com.ibrahimaktas.rim; echo "$k tur $tur acilis $(( $(date +%s) - B )) sn"
+            for s in 20 60; do while [ $(( $(date +%s) - B )) -lt $s ]; do sleep 1; done; sinir 60 xcrun simctl io $D screenshot ${k}_${tur}_${s}.png 2>&1 | tail -1; echo "$k tur $tur ${s}. sn goruntusu $(( $(date +%s) - B )) sn"; done
+            sinir 30 xcrun simctl spawn $D launchctl list | grep ibrahimaktas || echo "UYGULAMA KAPANDI $k"
+          done; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rim-ios-ab, path: "*.png", retention-days: 5 }
