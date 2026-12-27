@@ -4,6 +4,7 @@ on:
     inputs:
       surum: { description: 'versionName', required: true, default: '1.0.0' }
       hedef: { description: 'uye | admin', required: true, default: 'uye' }
+      kaynak: { description: 'rim-app dal ya da tam commit', required: false, default: 'main' }
 jobs:
   ios:
     runs-on: xcode-27  # ITMS-90725: Nisan 2027den itibaren iOS 27 SDK zorunlu (8 Ara 2026)
@@ -12,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ibrahim0571/rim-app
+          ref: ${{ github.event.inputs.kaynak || 'main' }}
           token: ${{ secrets.RIM_REPO_TOKEN }}
       - name: Xcode (en yeni)
         run: sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"; xcodebuild -version
