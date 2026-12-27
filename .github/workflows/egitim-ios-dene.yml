@@ -1,0 +1,38 @@
+name: "Egitim iOS deneme (imzasiz simulator derlemesi, yukleme YOK)"
+on:
+  workflow_dispatch:
+    inputs:
+      kaynak: { description: 'ravza-egitim-app dal ya da tam commit', required: false, default: 'main' }
+jobs:
+  dene:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: ibrahim0571/ravza-egitim-app, token: "${{ secrets.EGITIM_REPO_TOKEN }}", ref: "${{ github.event.inputs.kaynak || 'main' }}" }
+      - run: sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"; xcodebuild -version
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install --no-audit --no-fund
+      - run: bash scripts/ios_hazirla.sh 1.0.2 ${{ github.run_number }} uye
+      - working-directory: ios/App
+        run: |
+          sed -i '' -E "s/platform :ios, '[0-9.]+'/platform :ios, '15.0'/" Podfile || true
+          pod install | tail -3
+          find . -name project.pbxproj -exec sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = (1[0-4]|[0-9])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' {} +
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning: .*Rim|BUILD" | sort -u | head -40
+      - name: Ac ve ekrani cek
+        timeout-minutes: 14
+        run: |
+          A=$(find ios/App/build/Build/Products -name App.app | head -1); D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b; xcrun simctl install $D "$A"
+          curl -s -o /dev/null -m 20 -w 'site %{http_code} %{time_total}\n' https://onlineegitim.ibrahimaktas.com/ || true
+          xcrun simctl launch $D com.ibrahimaktas.egitim
+          sleep 25; xcrun simctl io $D screenshot acilis_025.png; sleep 35; xcrun simctl io $D screenshot acilis_060.png; sleep 60; xcrun simctl io $D screenshot acilis_120.png
+          xcrun simctl openurl $D 'https://onlineegitim.ibrahimaktas.com/misafir?k=JCODEYOK' || true; sleep 30; xcrun simctl io $D screenshot link_030.png
+          xcrun simctl spawn $D launchctl list | grep ibrahimaktas || echo "UYGULAMA KAPANDI"
+          xcrun simctl spawn $D log show --last 5m --style compact --predicate 'process == "App" AND (messageType == error OR messageType == fault)' | tail -25 | cut -c1-240 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: egitim-ios-deneme, path: "*.png", retention-days: 5 }
