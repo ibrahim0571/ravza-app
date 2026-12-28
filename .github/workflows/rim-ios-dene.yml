@@ -26,20 +26,29 @@ jobs:
           codesign -d --entitlements :- "$A" 2>/dev/null | grep -A3 associated-domains || echo "YETKI_YOK: associated-domains pakette degil"
           echo "ikilide applinks izi: $(grep -a -c 'applinks:rim.ibrahimaktas.com' "$A/App" || true)"
       - name: Ac ve ekrani cek
-        timeout-minutes: 14
+        timeout-minutes: 16
         run: |
+          # 29 Ara 2026: onceki kosuda baglanti, Apple esleme dosyasi inmeden acildigi icin Safari'ye gitti (swcd indirmeye o an basladi).
+          # Simdi: once esleme dosyasinin inmesi beklenir, sonra uc kez denenir. Karar satiri: "Opening URL (...) with <paket kimligi>".
           A=$(find ios/App/build/Build/Products -name App.app | head -1); D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot $D; xcrun simctl bootstatus $D -b; xcrun simctl install $D "$A"
           curl -s -o /dev/null -m 20 -w 'site %{http_code} %{time_total}\n' https://rim.ibrahimaktas.com/ || true
+          curl -s -o /dev/null -m 20 -w 'apple onbellegi %{http_code}\n' https://app-site-association.cdn-apple.com/a/v1/rim.ibrahimaktas.com || true
           xcrun simctl launch $D com.ibrahimaktas.rim
-          sleep 25; xcrun simctl io $D screenshot acilis_025.png; sleep 35; xcrun simctl io $D screenshot acilis_060.png; sleep 60; xcrun simctl io $D screenshot acilis_120.png
-          sleep 20
-          xcrun simctl openurl $D 'https://rim.ibrahimaktas.com/?katil=deneme-yok' || true; sleep 25; xcrun simctl io $D screenshot link_acikken.png
-          xcrun simctl spawn $D log show --last 2m --style compact --predicate 'process == "swcd" OR eventMessage CONTAINS[c] "rim.ibrahimaktas.com"' | tail -12 | cut -c1-220 || true
-          xcrun simctl terminate $D com.ibrahimaktas.rim || true; sleep 5
-          xcrun simctl openurl $D 'https://rim.ibrahimaktas.com/?ekle=deneme-yok' || true; sleep 35; xcrun simctl io $D screenshot link_kapaliyken.png
-          xcrun simctl spawn $D launchctl list | grep -i 'ibrahimaktas\|mobilesafari' || true
-          xcrun simctl spawn $D log show --last 5m --style compact --predicate 'process == "App" AND (messageType == error OR messageType == fault)' | tail -25 | cut -c1-240 || true
+          sleep 60; xcrun simctl io $D screenshot acilis_060.png
+          kim() { xcrun simctl spawn $D log show --last "$1" --style compact --predicate 'eventMessage CONTAINS "Opening URL" OR eventMessage CONTAINS "Failed to open URL"' 2>/dev/null | grep -a -o -E "(Opening URL|Failed to open URL) \([^)]*\) with [A-Za-z0-9.]+" | tail -3; }
+          swc() { xcrun simctl spawn $D log show --last "$1" --style compact --predicate 'process == "swcd"' 2>/dev/null | grep -a -i -E "rim\.ibrahimaktas|applinks|approv|denied|AASA|error" | tail -12 | cut -c1-230; }
+          echo "=== 1. deneme (uygulama acik, esleme dosyasi icin ilk tetik)"
+          xcrun simctl openurl $D 'https://rim.ibrahimaktas.com/?katil=deneme-yok' || true; sleep 20; kim 1m | tee -a sonuc.txt
+          echo "=== esleme dosyasi bekleniyor (90 sn)"; sleep 90; swc 3m | tee -a sonuc.txt
+          xcrun simctl terminate $D com.apple.mobilesafari || true; xcrun simctl launch $D com.ibrahimaktas.rim || true; sleep 15
+          echo "=== 2. deneme (uygulama acik, esleme dosyasi inmis olmali)" | tee -a sonuc.txt
+          xcrun simctl openurl $D 'https://rim.ibrahimaktas.com/?katil=deneme-yok' || true; sleep 25; xcrun simctl io $D screenshot link_acikken.png; kim 1m | tee -a sonuc.txt
+          xcrun simctl terminate $D com.ibrahimaktas.rim || true; xcrun simctl terminate $D com.apple.mobilesafari || true; sleep 5
+          echo "=== 3. deneme (uygulama kapali)" | tee -a sonuc.txt
+          xcrun simctl openurl $D 'https://rim.ibrahimaktas.com/?ekle=deneme-yok' || true; sleep 35; xcrun simctl io $D screenshot link_kapaliyken.png; kim 1m | tee -a sonuc.txt
+          echo "=== calisan uygulamalar" | tee -a sonuc.txt; xcrun simctl spawn $D launchctl list | grep -i 'ibrahimaktas\|mobilesafari' | tee -a sonuc.txt || true
+          swc 4m >> sonuc.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: rim-ios-deneme, path: "*.png", retention-days: 5 }
+        with: { name: rim-ios-deneme, path: "*.png\n*.txt", retention-days: 5 }
