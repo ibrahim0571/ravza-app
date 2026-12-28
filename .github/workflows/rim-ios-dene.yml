@@ -37,7 +37,7 @@ jobs:
           xcrun simctl launch $D com.ibrahimaktas.rim
           sleep 60; xcrun simctl io $D screenshot acilis_060.png
           kim() { xcrun simctl spawn $D log show --last "$1" --style compact --predicate 'eventMessage CONTAINS "Opening URL" OR eventMessage CONTAINS "Failed to open URL"' 2>/dev/null | grep -a -o -E "(Opening URL|Failed to open URL) \([^)]*\) with [A-Za-z0-9.]+" | tail -3; }
-          swc() { xcrun simctl spawn $D log show --last "$1" --style compact --predicate 'process == "swcd"' 2>/dev/null | grep -a -i -E "rim\.ibrahimaktas|applinks|approv|denied|AASA|error" | tail -12 | cut -c1-230; }
+          swc() { xcrun simctl spawn $D log show --last "$1" --info --debug --style compact --predicate 'subsystem == "com.apple.swc"' 2>/dev/null | grep -a -v "1701" | tail -45 | cut -c1-330; }
           echo "=== 1. deneme (uygulama acik, esleme dosyasi icin ilk tetik)"
           xcrun simctl openurl $D 'https://rim.ibrahimaktas.com/?katil=deneme-yok' || true; sleep 20; kim 1m | tee -a sonuc.txt
           echo "=== esleme dosyasi bekleniyor (90 sn)"; sleep 90; swc 3m | tee -a sonuc.txt
@@ -48,7 +48,8 @@ jobs:
           echo "=== 3. deneme (uygulama kapali)" | tee -a sonuc.txt
           xcrun simctl openurl $D 'https://rim.ibrahimaktas.com/?ekle=deneme-yok' || true; sleep 35; xcrun simctl io $D screenshot link_kapaliyken.png; kim 1m | tee -a sonuc.txt
           echo "=== calisan uygulamalar" | tee -a sonuc.txt; xcrun simctl spawn $D launchctl list | grep -i 'ibrahimaktas\|mobilesafari' | tee -a sonuc.txt || true
-          swc 4m >> sonuc.txt || true
+          echo "=== swc tam gunluk" >> sonuc.txt; swc 8m >> sonuc.txt || true
+          echo "=== ikili yetki bolumu" >> sonuc.txt; (otool -l "$A/App" | grep -A3 -i entitlements | head -12) >> sonuc.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: rim-ios-deneme, path: "*.png\n*.txt", retention-days: 5 }
