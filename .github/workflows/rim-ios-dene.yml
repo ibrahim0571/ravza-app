@@ -5,7 +5,7 @@ on:
       kaynak: { description: 'rim-app dal ya da tam commit', required: false, default: 'main' }
 jobs:
   dene:
-    runs-on: xcode-27
+    runs-on: macos-26   # 28 Ara 2026: xcode-27 kuyrugu makine vermedi (iki deneme 15'er dk bekleyip iptal oldu). Bu is yalniz simulator denemesi, magazaya gitmez; iOS 27 SDK sarti yok.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
