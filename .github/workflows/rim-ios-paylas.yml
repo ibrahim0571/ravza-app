@@ -1,0 +1,104 @@
+name: "RIM iOS paylas (paylas menusunden RIM, simulator, yukleme YOK)"
+# 30 Ara 2026 (#14011): Fotograflar ve Safari paylas menusunde RIM var mi, icerik uygulamaya eksiksiz geciyor mu? Magazaya gitmez.
+on:
+  workflow_dispatch:
+    inputs:
+      kaynak: { description: 'rim-app dal ya da tam commit', required: false, default: 'paylas-1230' }
+jobs:
+  dene:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: ibrahim0571/rim-app, token: "${{ secrets.RIM_REPO_TOKEN }}", ref: "${{ github.event.inputs.kaynak || 'paylas-1230' }}" }
+      - run: sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"; xcodebuild -version; brew install xcodegen 2>&1 | tail -1
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install --no-audit --no-fund
+      - run: bash scripts/ios_hazirla.sh 1.0.8 ${{ github.run_number }} uye
+      - name: Deneme sayfasi (pakette; canli site ve uye verisi kullanilmaz)
+        run: |
+          cat > ios/App/App/public/index.html <<'H'
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <body style="margin:0;font:18px sans-serif;background:#fff"><p id="s" style="margin:80px 20px">paylasim yok</p><script>
+          const s=document.getElementById('s');const P=(window.Capacitor&&Capacitor.Plugins||{}).RimPaylas;let son='';
+          const yaz=t=>{s.textContent=t};if(!P)yaz('paylasim EKLENTI YOK');
+          async function al(p){if(!p||!p.var||p.id===son)return;son=p.id;try{let c=[];for(const d of p.dosyalar||[]){let bas=0,par=[];for(;;){const r=await P.parca({id:p.id,sira:d.sira,bas,boy:262144});const b=Uint8Array.from(atob(r.veri),x=>x.charCodeAt(0));par.push(b);bas+=b.length;if(r.bitti||!b.length)break}
+          const h=new Uint8Array(await crypto.subtle.digest('SHA-256',await new Blob(par).arrayBuffer()));c.push(d.mime+' '+d.boyut+' okunan '+bas+' sha '+[...h].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join(''))}
+          await P.bitir({id:p.id});const k=await P.bekleyen();yaz('paylasim GELDI metin=['+(p.metin||'')+'] dosya='+c.length+' '+c.join(' | ')+' atlanan='+p.atlanan+' sonra='+(k.var?'DURUYOR':'bos'))}catch(e){yaz('paylasim HATA '+(e.message||e))}}
+          if(P){P.addListener('paylasim',al);P.bekleyen().then(al)}</script></body>
+          H
+          python3 - <<'P'
+          import json; p='ios/App/App/capacitor.config.json'; j=json.load(open(p)); j.pop('server',None); json.dump(j,open(p,'w'))
+          P
+      - working-directory: ios/App
+        run: |
+          pod install | tail -2
+          find . -name project.pbxproj -exec sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = (1[0-4]|[0-9])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' {} +
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGNING_ALLOWED=YES build 2>&1 | tee /tmp/derle.txt | grep -E "error:|BUILD" | sort -u | head -30
+          find build/Build/Products -name "*.appex"; test -d "$(find build/Build/Products -name PaylasUzanti.appex | head -1)"
+      - name: Dokunma sinamasi
+        timeout-minutes: 25
+        run: |
+          mkdir -p dt/Bos dt/Sinama && cd dt
+          printf 'import SwiftUI\n@main struct Bos: App { var body: some Scene { WindowGroup { Text("bos") } } }\n' > Bos/Bos.swift
+          cat > Sinama/Dokun.swift <<'S'
+          import XCTest
+          final class Dokun: XCTestCase {
+            func resim(_ ad: String) { let e = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); e.name = ad; e.lifetime = .keepAlways; add(e) }
+            func oku(_ ad: String) {
+              let a = XCUIApplication(bundleIdentifier: "com.ibrahimaktas.rim"); let kendi = a.wait(for: .runningForeground, timeout: 25)
+              if !kendi { a.launch() }
+              let e = a.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'paylasim'")).firstMatch
+              _ = e.waitForExistence(timeout: 40); let g = a.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'paylasim GELDI'")).firstMatch; _ = g.waitForExistence(timeout: 30)
+              print("SONUC \(ad) kendi acildi=\(kendi): \(e.exists ? e.label : "OKUNAMADI")"); resim(ad + "_son")
+            }
+            func rimSec(_ a: XCUIApplication, _ ad: String) -> Bool {
+              sleep(3); resim(ad + "_menu"); let p = NSPredicate(format: "label == 'RİM' OR label == 'RIM'")
+              for _ in 0..<6 { let h = a.descendants(matching: .any).matching(p).firstMatch; if h.exists && h.isHittable { h.tap(); print("SONUC \(ad) menude RIM: VAR"); return true }
+                let satir = a.cells.matching(NSPredicate(format: "label IN {'Messages','Mail','Reminders','More'}")).firstMatch; if satir.exists { satir.swipeLeft() } ; sleep(1) }
+              let d = a.cells["More"].firstMatch; if d.exists { d.tap(); sleep(2); resim(ad + "_diger"); let h = a.descendants(matching: .any).matching(p).firstMatch; if h.exists { h.tap(); print("SONUC \(ad) menude RIM: Diger altinda"); return true } }
+              print("SONUC \(ad) menude RIM: YOK"); print(a.debugDescription.prefix(9000)); return false
+            }
+            func test1Foto() {
+              let f = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow"); f.launch(); sleep(5)
+              for ad in ["Continue","Not Now","Allow","OK"] { let b = f.buttons[ad].firstMatch; if b.exists { b.tap(); sleep(2) } }
+              resim("foto_liste"); let h = f.images.matching(NSPredicate(format: "label CONTAINS[c] 'photo' OR identifier CONTAINS 'PXGGrid'")); print("SONUC foto sayisi: \(h.count)")
+              if h.count > 0 { h.element(boundBy: h.count - 1).tap() } else { f.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.3)).tap() }
+              sleep(3); resim("foto_acik"); let s = f.buttons["Share"].firstMatch; guard s.waitForExistence(timeout: 10) else { print("SONUC foto: Share dugmesi yok"); print(f.debugDescription.prefix(6000)); return }
+              s.tap(); if rimSec(f, "foto") { oku("foto") }
+            }
+            func test2Adres() {
+              let r = XCUIApplication(bundleIdentifier: "com.ibrahimaktas.rim"); r.terminate()
+              let f = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); f.launch(); sleep(4)
+              for ad in ["Continue","Not Now"] { let b = f.buttons[ad].firstMatch; if b.exists { b.tap(); sleep(1) } }
+              f.open(URL(string: "https://example.com/rim-deneme?a=1")!); sleep(7); resim("adres_sayfa")
+              var s = f.buttons["Share"].firstMatch; if !s.exists { let m = f.buttons.matching(NSPredicate(format: "label CONTAINS 'More' OR identifier CONTAINS 'More'")).firstMatch; if m.exists { m.tap(); sleep(1); s = f.buttons["Share"].firstMatch } }
+              guard s.waitForExistence(timeout: 8) else { print("SONUC adres: Share dugmesi yok"); print(f.debugDescription.prefix(6000)); return }
+              s.tap(); if rimSec(f, "adres") { oku("adres") }
+            }
+          }
+          S
+          cat > project.yml <<'Y'
+          name: DT
+          options: { bundleIdPrefix: com.ibrahimaktas.dt }
+          settings: { GENERATE_INFOPLIST_FILE: YES, IPHONEOS_DEPLOYMENT_TARGET: "17.0", CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0" }
+          targets:
+            Bos: { type: application, platform: iOS, sources: [Bos] }
+            Sinama: { type: bundle.ui-testing, platform: iOS, sources: [Sinama], dependencies: [{ target: Bos }] }
+          schemes:
+            Sinama: { build: { targets: { Bos: all, Sinama: [test] } }, test: { targets: [Sinama] } }
+          Y
+          xcodegen generate | tail -1
+          D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -1; xcrun simctl install $D "$(find ../ios/App/build/Build/Products -name App.app | head -1)"
+          python3 -c "import struct,zlib,random;w,h=640,480;random.seed(7);raw=b''.join(b'\x00'+bytes(random.randrange(256) for _ in range(w*3)) for _ in range(h));c=lambda t,d:struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d));open('k.png','wb').write(b'\x89PNG\r\n\x1a\n'+c(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+c(b'IDAT',zlib.compress(raw))+c(b'IEND',b''))"
+          echo "KAYNAK $(stat -f%z k.png) sha $(shasum -a 256 k.png | cut -c1-16)"; xcrun simctl addmedia $D k.png
+          (xcrun simctl spawn $D log stream --style compact --predicate 'eventMessage CONTAINS "PaylasUzanti" OR eventMessage CONTAINS "RimPaylas"' > koruma.txt 2>&1 &)
+          xcodebuild test -project DT.xcodeproj -scheme Sinama -destination "id=$D" -derivedDataPath b -resultBundlePath sonuc.xcresult 2>&1 | tee tam.txt | grep -E "SONUC|error:|Test Case|TEST" || true
+          grep -iE "crash|fault|denied|jetsam" koruma.txt | head -12 || true
+          xcrun xcresulttool export attachments --path sonuc.xcresult --output-path ek || true; xcrun simctl io $D screenshot son.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rim-ios-paylas, path: "dt/*.txt\ndt/*.png\ndt/ek\n/tmp/derle.txt", retention-days: 5 }
