@@ -21,8 +21,8 @@ jobs:
           cat > ios/App/App/public/index.html <<'H'
           <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
           <body style="margin:0;font:22px sans-serif;background:#fff"><h1 id="s" style="margin:80px 20px">sayac 0</h1>
-          <button id="b" style="display:block;margin:20px;width:300px;height:120px;font-size:28px" onclick="n++;s.textContent='sayac '+n">DOKUN</button>
-          <div style="height:1500px;background:linear-gradient(#cfe,#fce)"></div><script>let n=0;const s=document.getElementById('s')</script></body>
+          <button id="b" style="display:block;margin:20px;width:300px;height:120px;font-size:28px">DOKUN</button>
+          <div style="height:1500px;background:linear-gradient(#cfe,#fce)"></div><script>const s=document.getElementById('s');let n=0;const L=localStorage;const yaz=()=>{s.textContent='sayac '+n+' toplam '+(L.t||0)+' kayma '+(L.k||0)};yaz();document.getElementById('b').addEventListener('click',()=>{n++;L.t=(+L.t||0)+1;yaz()});addEventListener('scroll',()=>{L.k=Math.max(+L.k||0,Math.round(scrollY))})</script></body>
           H
           python3 - <<'P'
           import json; p='ios/App/App/capacitor.config.json'; j=json.load(open(p)); j.pop('server',None); json.dump(j,open(p,'w'))
@@ -41,22 +41,26 @@ jobs:
           cat > Sinama/Dokun.swift <<'S'
           import XCTest
           final class Dokun: XCTestCase {
-            func kos(_ koruma: String) {
-              let a = XCUIApplication(bundleIdentifier: "com.ibrahimaktas.rim")
-              a.launchArguments = ["-rim_secure", koruma]; a.launch()
-              let d = a.webViews.buttons["DOKUN"]; let var1 = d.waitForExistence(timeout: 60)
-              sleep(3)
-              // oge uzerinden degil, ekran noktasindan: gercek parmak gibi
-              let k = d.frame; let n = a.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: k.midX, dy: k.midY))
-              for _ in 0..<3 { n.tap(); usleep(700_000) }
-              sleep(1)
-              let uc = a.webViews.staticTexts["sayac 3"].exists; let sifir = a.webViews.staticTexts["sayac 0"].exists
-              let y0 = d.frame.midY; a.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 0.05, thenDragTo: a.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))); sleep(1)
-              print("SONUC koruma=\(koruma) sayfa=\(var1) uc_dokunus=\(uc) hic=\(sifir) kaydirma=\(Int(y0 - d.frame.midY)) alan=\(k)")
+            // Koruma acikken web sayfasi erisim agacinda gorunmuyor: sabit noktaya dokunulur, sayi cihazda saklanir, sonraki KORUMASIZ acilista okunur.
+            func ac(_ koruma: String) -> XCUIApplication {
+              let a = XCUIApplication(bundleIdentifier: "com.ibrahimaktas.rim"); a.launchArguments = ["-rim_secure", koruma]; a.launch(); return a
             }
-            func test1Kapali() { kos("NO") }
-            func test2Acik() { kos("YES") }
-            func test3Kapali() { kos("NO") }
+            func oku(_ a: XCUIApplication) -> String {
+              let e = a.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'sayac'")).firstMatch
+              return e.waitForExistence(timeout: 60) ? e.label : "OKUNAMADI"
+            }
+            func dokun(_ a: XCUIApplication) {
+              let n = a.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 170, dy: 272))
+              for _ in 0..<3 { n.tap(); usleep(900_000) }
+              a.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 0.05, thenDragTo: a.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))); sleep(3)
+            }
+            func test1() {
+              var a = ac("NO"); print("SONUC 1 bastaki (0 beklenir): \(oku(a))"); sleep(2); dokun(a); a.terminate()
+              a = ac("NO"); print("SONUC 2 korumasiz 3 dokunustan sonra (toplam 3 beklenir): \(oku(a))"); a.terminate()
+              a = ac("YES"); sleep(12); let g = XCUIScreen.main.screenshot(); let e = XCTAttachment(screenshot: g); e.lifetime = .keepAlways; add(e)
+              print("SONUC 3 koruma acik, sayfa erisim agacinda: \(a.webViews.firstMatch.exists)"); dokun(a); a.terminate()
+              a = ac("NO"); print("SONUC 4 KORUMA ACIK 3 dokunustan sonra (6 = dokunus calisiyor, 3 = ulasmiyor): \(oku(a))"); a.terminate()
+            }
           }
           S
           cat > project.yml <<'Y'
