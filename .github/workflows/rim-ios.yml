@@ -34,6 +34,7 @@ jobs:
           P12: ${{ secrets.IOS_P12_BASE64 }}
           P12_PW: ${{ secrets.IOS_P12_PASSWORD }}
           PROFILE: ${{ github.event.inputs.hedef == 'admin' && secrets.RIMADMIN_IOS_PROVISION_BASE64 || secrets.RIM_IOS_PROVISION_BASE64 }}
+          PAYLAS: ${{ secrets.RIM_PAYLAS_PROVISION_BASE64 }}
         run: |
           set -e
           echo "$P12" | base64 -d > /tmp/c.p12; echo "$PROFILE" | base64 -d > /tmp/pp.mobileprovision
@@ -43,6 +44,11 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci b.keychain
           D="$HOME/Library/MobileDevice/Provisioning Profiles"; mkdir -p "$D"
           U=$(security cms -D -i /tmp/pp.mobileprovision | plutil -extract UUID raw -); cp /tmp/pp.mobileprovision "$D/$U.mobileprovision"
+          # #14011: paylas menusu uzantisinin kendi profili (yalniz uzantisi olan surumde)
+          if grep -q 'com.ibrahimaktas.rim.paylas' ios/App/App.xcodeproj/project.pbxproj; then
+            echo "$PAYLAS" | base64 -d > /tmp/pay.mobileprovision
+            U2=$(security cms -D -i /tmp/pay.mobileprovision | plutil -extract UUID raw -); cp /tmp/pay.mobileprovision "$D/$U2.mobileprovision"
+          fi
       - name: Arsiv + IPA
         working-directory: ios/App
         env:
@@ -52,14 +58,34 @@ jobs:
           set -e
           PA=$(security cms -D -i /tmp/pp.mobileprovision | plutil -extract Name raw -)
           sed -i '' "s|PRODUCT_BUNDLE_IDENTIFIER = $BID;|PRODUCT_BUNDLE_IDENTIFIER = $BID; CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = $TEAM_ID; PROVISIONING_PROFILE_SPECIFIER = \"$PA\"; CODE_SIGN_IDENTITY = \"iPhone Distribution\";|g" App.xcodeproj/project.pbxproj
+          EK=""
+          if [ -f /tmp/pay.mobileprovision ]; then
+            PA2=$(security cms -D -i /tmp/pay.mobileprovision | plutil -extract Name raw -)
+            PA2="$PA2" TEAM_ID="$TEAM_ID" python3 - <<'PY'
+          import os,re
+          p='App.xcodeproj/project.pbxproj'; s=open(p).read(); n=0
+          def blok(m):
+              global n
+              b=m[0]
+              if 'PRODUCT_BUNDLE_IDENTIFIER = com.ibrahimaktas.rim.paylas;' not in b: return b
+              n+=1; b=re.sub(r'\n\s*(CODE_SIGN_STYLE|DEVELOPMENT_TEAM|PROVISIONING_PROFILE_SPECIFIER|CODE_SIGN_IDENTITY) = [^;]*;','',b)
+              return b.replace('PRODUCT_BUNDLE_IDENTIFIER = com.ibrahimaktas.rim.paylas;','PRODUCT_BUNDLE_IDENTIFIER = com.ibrahimaktas.rim.paylas; CODE_SIGN_STYLE = Manual; DEVELOPMENT_TEAM = %s; PROVISIONING_PROFILE_SPECIFIER = "%s"; CODE_SIGN_IDENTITY = "iPhone Distribution";'%(os.environ['TEAM_ID'],os.environ['PA2']))
+          s=re.sub(r'buildSettings = \{.*?\n\t\t\t\};',blok,s,flags=re.S); assert n==2,('uzanti ayar blogu',n); open(p,'w').write(s); print('uzanti imzasi',n)
+          PY
+            EK="<key>com.ibrahimaktas.rim.paylas</key><string>$PA2</string>"
+          fi
+          set -o pipefail
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -archivePath build/App.xcarchive DEVELOPMENT_TEAM=$TEAM_ID archive | tail -30
           cat > /tmp/EO.plist <<EOP
           <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>$TEAM_ID</string>
           <key>signingStyle</key><string>manual</string><key>signingCertificate</key><string>iPhone Distribution</string>
-          <key>provisioningProfiles</key><dict><key>$BID</key><string>$PA</string></dict></dict></plist>
+          <key>provisioningProfiles</key><dict><key>$BID</key><string>$PA</string>$EK</dict></dict></plist>
           EOP
           xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist /tmp/EO.plist -exportPath build/ipa
+          mkdir -p /tmp/bak && unzip -q -o build/ipa/*.ipa -d /tmp/bak
+          for x in /tmp/bak/Payload/App.app /tmp/bak/Payload/App.app/PlugIns/*.appex; do [ -d "$x" ] || continue; echo "PAKET $(plutil -extract CFBundleIdentifier raw "$x/Info.plist") $(plutil -extract CFBundleShortVersionString raw "$x/Info.plist") ($(plutil -extract CFBundleVersion raw "$x/Info.plist"))"; codesign -d --entitlements - --xml "$x" 2>/dev/null | plutil -p - | grep -A2 -E "application-groups|aps-env"; done
+          if [ -n "$EK" ]; then test -d /tmp/bak/Payload/App.app/PlugIns/PaylasUzanti.appex || { echo "HATA: paylas uzantisi pakette yok"; exit 1; }; fi
       - name: TestFlight
         env:
           KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
