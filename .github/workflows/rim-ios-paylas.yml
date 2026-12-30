@@ -55,8 +55,10 @@ jobs:
               print("SONUC \(ad) kendi acildi=\(kendi): \(e.exists ? e.label : "OKUNAMADI")"); resim(ad + "_son")
             }
             func rimSec(_ a: XCUIApplication, _ ad: String) -> Bool {
-              sleep(3); resim(ad + "_menu"); let p = NSPredicate(format: "label == 'RİM' OR label == 'RIM'")
+              sleep(3); resim(ad + "_menu"); let p = NSPredicate(format: "label CONTAINS 'RİM'"); let yay = XCUIApplication(bundleIdentifier: "com.apple.springboard")
               for _ in 0..<6 { let h = a.descendants(matching: .any).matching(p).firstMatch; if h.exists && h.isHittable { h.tap(); print("SONUC \(ad) menude RIM: VAR"); return true }
+                let y = yay.descendants(matching: .any).matching(p).firstMatch; if y.exists && y.isHittable { y.tap(); print("SONUC \(ad) menude RIM: VAR (sistem)"); return true }
+                if ad == "foto" { a.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 155, dy: 478)).tap(); print("SONUC foto: simgeye yerinden basildi"); return true }
                 let satir = a.cells.matching(NSPredicate(format: "label IN {'Messages','Mail','Reminders','More'}")).firstMatch; if satir.exists { satir.swipeLeft() } ; sleep(1) }
               let d = a.cells["More"].firstMatch; if d.exists { d.tap(); sleep(2); resim(ad + "_diger"); let h = a.descendants(matching: .any).matching(p).firstMatch; if h.exists { h.tap(); print("SONUC \(ad) menude RIM: Diger altinda"); return true } }
               print("SONUC \(ad) menude RIM: YOK"); print(a.debugDescription.prefix(9000)); return false
@@ -67,14 +69,14 @@ jobs:
               resim("foto_liste"); let h = f.images.matching(NSPredicate(format: "label CONTAINS[c] 'photo' OR identifier CONTAINS 'PXGGrid'")); print("SONUC foto sayisi: \(h.count)")
               f.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 66, dy: 470)).tap()
               sleep(3); resim("foto_acik"); let s = f.buttons["Share"].firstMatch; guard s.waitForExistence(timeout: 10) else { print("SONUC foto: Share dugmesi yok"); for b in f.buttons.allElementsBoundByIndex.prefix(40) { print("DUGME \(b.label) | \(b.identifier) | \(b.frame)") }; return }
-              s.tap(); if rimSec(f, "foto") { oku("foto") }
+              s.tap(); if rimSec(f, "foto") { sleep(3); resim("foto_uzanti"); oku("foto") }
             }
             func test2Adres() {
               let r = XCUIApplication(bundleIdentifier: "com.ibrahimaktas.rim"); r.terminate()
               let f = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); f.launch(); sleep(4)
               for ad in ["Continue","Not Now"] { let b = f.buttons[ad].firstMatch; if b.exists { b.tap(); sleep(1) } }
               f.open(URL(string: "https://example.com/rim-deneme?a=1")!); sleep(7); resim("adres_sayfa")
-              var s = f.buttons["Share"].firstMatch; if !s.exists || !s.isHittable { f.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 354, dy: 816)).tap(); sleep(2); resim("adres_ucnokta"); s = f.descendants(matching: .any).matching(NSPredicate(format: "label == 'Share'")).firstMatch }
+              var s = f.buttons["Share"].firstMatch; if !s.exists || !s.isHittable { let u = f.buttons.matching(NSPredicate(format: "label == 'More' OR identifier CONTAINS 'More'")).firstMatch; if u.exists { print("SONUC adres: uc nokta \(u.frame)"); u.tap() } else { f.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 344, dy: 816)).press(forDuration: 0.2) }; sleep(3); resim("adres_ucnokta"); s = f.descendants(matching: .any).matching(NSPredicate(format: "label == 'Share'")).firstMatch }
               guard s.waitForExistence(timeout: 8) else { print("SONUC adres: Share dugmesi yok"); for b in f.buttons.allElementsBoundByIndex.prefix(40) { print("DUGME \(b.label) | \(b.identifier) | \(b.frame)") }; return }
               s.tap(); if rimSec(f, "adres") { oku("adres") }
             }
