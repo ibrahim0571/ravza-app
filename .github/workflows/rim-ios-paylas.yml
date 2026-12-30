@@ -42,7 +42,17 @@ jobs:
         timeout-minutes: 25
         run: |
           mkdir -p dt/Bos dt/Sinama && cd dt
-          printf 'import SwiftUI\n@main struct Bos: App { var body: some Scene { WindowGroup { Text("bos") } } }\n' > Bos/Bos.swift
+          cat > Bos/Bos.swift <<'S'
+          import SwiftUI
+          @main struct Bos: App {
+            var pdf: URL { let u = FileManager.default.temporaryDirectory.appendingPathComponent("belge.pdf"); if !FileManager.default.fileExists(atPath: u.path) { let r = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 300, height: 300)); try? r.writePDF(to: u) { c in c.beginPage(); ("RIM deneme" as NSString).draw(at: CGPoint(x: 40, y: 40)) } }; return u }
+            var body: some Scene { WindowGroup { VStack(spacing: 40) {
+              ShareLink("BAGLANTI", item: URL(string: "https://example.com/rim-deneme?a=1")!)
+              ShareLink("YAZI", item: "Merhaba RIM deneme")
+              ShareLink("BELGE", item: pdf)
+            } } }
+          }
+          S
           cat > Sinama/Dokun.swift <<'S'
           import XCTest
           final class Dokun: XCTestCase {
@@ -71,15 +81,13 @@ jobs:
               sleep(3); resim("foto_acik"); let s = f.buttons["Share"].firstMatch; guard s.waitForExistence(timeout: 10) else { print("SONUC foto: Share dugmesi yok"); for b in f.buttons.allElementsBoundByIndex.prefix(40) { print("DUGME \(b.label) | \(b.identifier) | \(b.frame)") }; return }
               s.tap(); if rimSec(f, "foto") { sleep(3); resim("foto_uzanti"); oku("foto") }
             }
-            func test2Adres() {
-              let r = XCUIApplication(bundleIdentifier: "com.ibrahimaktas.rim"); r.terminate()
-              let f = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"); f.launch(); sleep(4)
-              for ad in ["Continue","Not Now"] { let b = f.buttons[ad].firstMatch; if b.exists { b.tap(); sleep(1) } }
-              f.open(URL(string: "https://example.com/rim-deneme?a=1")!); sleep(7); resim("adres_sayfa")
-              var s = f.buttons["Share"].firstMatch; if !s.exists || !s.isHittable { let u = f.buttons.matching(NSPredicate(format: "label == 'More' OR identifier CONTAINS 'More'")).firstMatch; if u.exists { print("SONUC adres: uc nokta \(u.frame)"); for i in 0..<4 { u.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); if f.buttons["Share"].firstMatch.waitForExistence(timeout: 4) { print("SONUC adres: menu \(i + 1). basista acildi"); break } } } else { f.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 344, dy: 816)).press(forDuration: 0.2) }; sleep(3); resim("adres_ucnokta"); s = f.buttons["Share"].firstMatch }
-              if !s.waitForExistence(timeout: 8) { f.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 243, dy: 260)).tap(); print("SONUC adres: Share yerinden basildi"); if rimSec(f, "adres") { oku("adres") }; return }
-              guard s.exists else { print("SONUC adres: Share dugmesi yok"); for b in f.buttons.allElementsBoundByIndex.prefix(40) { print("DUGME \(b.label) | \(b.identifier) | \(b.frame)") }; return }
-              s.tap(); if rimSec(f, "adres") { oku("adres") }
+            func test2Diger() {
+              for (dugme, ad) in [("BAGLANTI", "adres"), ("YAZI", "yazi"), ("BELGE", "belge")] {
+                XCUIApplication(bundleIdentifier: "com.ibrahimaktas.rim").terminate()
+                let f = XCUIApplication(bundleIdentifier: "com.ibrahimaktas.dt.Bos"); f.terminate(); f.launch(); sleep(2)
+                let d = f.buttons[dugme].firstMatch; guard d.waitForExistence(timeout: 10) else { print("SONUC \(ad): dugme yok"); continue }
+                d.tap(); if rimSec(f, ad) { sleep(2); resim(ad + "_uzanti"); oku(ad) }
+              }
             }
           }
           S
