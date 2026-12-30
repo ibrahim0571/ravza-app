@@ -1,0 +1,81 @@
+name: "RIM iOS dokunma (koruma acik/kapali, simulator, yukleme YOK)"
+# 30 Ara 2026 (#14001): iPhone 1.0.8'de ekran korumasi acikken dokunus sayfaya ulasiyor mu? Magazaya gitmez.
+on:
+  workflow_dispatch:
+    inputs:
+      kaynak: { description: 'rim-app dal ya da tam commit', required: false, default: 'main' }
+jobs:
+  dene:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: ibrahim0571/rim-app, token: "${{ secrets.RIM_REPO_TOKEN }}", ref: "${{ github.event.inputs.kaynak || 'main' }}" }
+      - run: sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"; xcodebuild -version; brew install xcodegen 2>&1 | tail -1
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install --no-audit --no-fund
+      - run: bash scripts/ios_hazirla.sh 1.0.8 ${{ github.run_number }} uye
+      - name: Deneme sayfasi (pakette; canli site ve uye verisi kullanilmaz)
+        run: |
+          cat > ios/App/App/public/index.html <<'H'
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <body style="margin:0;font:22px sans-serif;background:#fff"><h1 id="s" style="margin:80px 20px">sayac 0</h1>
+          <button id="b" style="display:block;margin:20px;width:300px;height:120px;font-size:28px" onclick="n++;s.textContent='sayac '+n">DOKUN</button>
+          <div style="height:1500px;background:linear-gradient(#cfe,#fce)"></div><script>let n=0;const s=document.getElementById('s')</script></body>
+          H
+          python3 - <<'P'
+          import json; p='ios/App/App/capacitor.config.json'; j=json.load(open(p)); j.pop('server',None); json.dump(j,open(p,'w'))
+          P
+      - working-directory: ios/App
+        run: |
+          pod install | tail -2
+          find . -name project.pbxproj -exec sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = (1[0-4]|[0-9])\.[0-9]+;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' {} +
+          set -o pipefail
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" | sort -u | head
+      - name: Dokunma sinamasi
+        timeout-minutes: 25
+        run: |
+          mkdir -p dt/Bos dt/Sinama && cd dt
+          printf 'import SwiftUI\n@main struct Bos: App { var body: some Scene { WindowGroup { Text("bos") } } }\n' > Bos/Bos.swift
+          cat > Sinama/Dokun.swift <<'S'
+          import XCTest
+          final class Dokun: XCTestCase {
+            func kos(_ koruma: String) {
+              let a = XCUIApplication(bundleIdentifier: "com.ibrahimaktas.rim")
+              a.launchArguments = ["-rim_secure", koruma]; a.launch()
+              let d = a.webViews.buttons["DOKUN"]; let var1 = d.waitForExistence(timeout: 60)
+              sleep(3)
+              // oge uzerinden degil, ekran noktasindan: gercek parmak gibi
+              let k = d.frame; let n = a.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: k.midX, dy: k.midY))
+              for _ in 0..<3 { n.tap(); usleep(700_000) }
+              sleep(1)
+              let uc = a.webViews.staticTexts["sayac 3"].exists; let sifir = a.webViews.staticTexts["sayac 0"].exists
+              let y0 = d.frame.midY; a.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: 0.05, thenDragTo: a.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))); sleep(1)
+              print("SONUC koruma=\(koruma) sayfa=\(var1) uc_dokunus=\(uc) hic=\(sifir) kaydirma=\(Int(y0 - d.frame.midY)) alan=\(k)")
+            }
+            func test1Kapali() { kos("NO") }
+            func test2Acik() { kos("YES") }
+            func test3Kapali() { kos("NO") }
+          }
+          S
+          cat > project.yml <<'Y'
+          name: DT
+          options: { bundleIdPrefix: com.ibrahimaktas.dt }
+          settings: { GENERATE_INFOPLIST_FILE: YES, IPHONEOS_DEPLOYMENT_TARGET: "17.0", CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0" }
+          targets:
+            Bos: { type: application, platform: iOS, sources: [Bos] }
+            Sinama: { type: bundle.ui-testing, platform: iOS, sources: [Sinama], dependencies: [{ target: Bos }] }
+          schemes:
+            Sinama: { build: { targets: { Bos: all, Sinama: [test] } }, test: { targets: [Sinama] } }
+          Y
+          xcodegen generate | tail -1
+          D=$(xcrun simctl list devices available | grep -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b | tail -1; xcrun simctl install $D "$(find ../ios/App/build/Build/Products -name App.app | head -1)"
+          (xcrun simctl spawn $D log stream --style compact --predicate 'eventMessage CONTAINS "RIMKORUMA"' > koruma.txt 2>&1 &)
+          xcodebuild test -project DT.xcodeproj -scheme Sinama -destination "id=$D" -derivedDataPath b 2>&1 | tee tam.txt | grep -E "SONUC|error:|Test Case|TEST" || true
+          echo "=== koruma gunlugu"; grep -oE "RIMKORUMA.*" koruma.txt | sort | uniq -c | sort -rn | head -8
+          xcrun simctl io $D screenshot son.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: rim-ios-dokunma, path: "dt/*.txt\ndt/*.png", retention-days: 5 }
